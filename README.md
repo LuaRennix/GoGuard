@@ -32,13 +32,6 @@ go run main.go
 
     Security: Кастомные паттерны обнаружения
 
-📸 Интерфейс
-<div align="center">
-
-https://via.placeholder.com/800x400/1a1a3a/ffffff?text=GoGuard+Security+Dashboard
-
-Темная тема с неоновыми акцентами и интуитивным управлением
-</div>
 📊 Что обнаруживает
 Угроза	Уровень риска
 SQL Injection	🔴 Критический
