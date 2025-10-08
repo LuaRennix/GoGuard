@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoGuard — Ошибка</title>
+    <style>
+        body {
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            background: linear-gradient(135deg, #0a0a1f 0%, #1a1a3e 100%);
+            color: #fca5a5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            text-align: center;
+        }
+        .error-box {
+            background: rgba(30, 20, 40, 0.7);
+            padding: 2.5rem;
+            border-radius: 16px;
+            border: 1px solid #ef4444;
+            max-width: 600px;
+            backdrop-filter: blur(10px);
+        }
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 1rem;
+            color: #ef4444;
+        }
+        p {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin-bottom: 1.5rem;
+            color: #f87171;
+        }
+        a {
+            display: inline-block;
+            padding: 0.75rem 1.75rem;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        a:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <div class="error-box">
+        <h1>⚠️ Неподдерживаемый формат файла</h1>
+        <p>{{.Message}}</p>
+        <a href="/">← Вернуться и выбрать другой файл</a>
+    </div>
+</body>
+</html>

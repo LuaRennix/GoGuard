@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoGuard - Отчёт</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #1a1a3a;
+            --bg-deep: #1f1747;
+            --primary-glow: #6a4dff;
+            --secondary-glow: #00d4ff;
+            --accent-pink: #ec4899;
+            --accent-violet: #8b5cf6;
+            --accent-cyan: #22d3ee;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --card-bg: rgba(30, 41, 59, 0.8);
+            --border-color: rgba(99, 102, 241, 0.5);
+        }
+
+        /* Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Space Mono', 'Fira Code', monospace;
+            background: linear-gradient(135deg, var(--bg-dark) 0%, var(--bg-deep) 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 2.5rem 2rem;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+
+        /* Новый красивый щит */
+        .logo-shield {
+            width: 56px;
+            height: 56px;
+            position: relative;
+            background: linear-gradient(135deg, var(--primary-glow), var(--accent-violet));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            filter: drop-shadow(0 0 10px var(--primary-glow));
+            animation: pulse-glow 3s infinite ease-in-out;
+            transform: rotate(45deg);
+        }
+
+        .logo-shield::before {
+            content: "G";
+            transform: rotate(-45deg);
+            color: white;
+            font-size: 1.8rem;
+            font-weight: 900;
+            font-family: 'Space Mono', monospace;
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+        }
+
+        .logo-shield::after {
+            content: "";
+            position: absolute;
+            width: 42px;
+            height: 42px;
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            border-radius: 8px;
+            box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.3);
+        }
+
+        @keyframes pulse-glow {
+
+            0%,
+            100% {
+                filter: drop-shadow(0 0 10px var(--primary-glow));
+            }
+
+            50% {
+                filter: drop-shadow(0 0 20px var(--primary-glow));
+            }
+        }
+
+        h1 {
+            font-size: 2.6rem;
+            font-weight: 700;
+            color: white;
+            text-shadow: 0 0 5px var(--accent-pink), 0 0 10px var(--accent-violet), 0 0 15px var(--accent-cyan);
+            letter-spacing: 1px;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            margin-top: 0.6rem;
+        }
+
+        .back-btn {
+            display: inline-block;
+            margin-top: 1.2rem;
+            padding: 0.7rem 1.8rem;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border-radius: 10px;
+            color: white;
+            text-decoration: none;
+            transition: all 0.3s;
+            box-shadow: 0 4px 18px rgba(99, 102, 241, 0.4);
+            font-weight: 600;
+        }
+
+        .back-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 28px rgba(99, 102, 241, 0.6);
+        }
+
+        /* Stats Cards */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.8rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            padding: 2.2rem 1.8rem;
+            border-radius: 18px;
+            border: 1px solid var(--border-color);
+            text-align: center;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-6px);
+            border-color: var(--secondary-glow);
+            box-shadow: 0 12px 35px rgba(34, 211, 238, 0.35);
+        }
+
+        .stat-value {
+            font-size: 3.2rem;
+            font-weight: 800;
+            color: white;
+            margin-bottom: 0.6rem;
+        }
+
+        .stat-label {
+            color: #a5b4fc;
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            font-weight: 500;
+        }
+
+        /* Section Blocks */
+        .section {
+            background: var(--card-bg);
+            padding: 2.2rem;
+            border-radius: 18px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 2.5rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 1.2rem;
+            margin-bottom: 1.8rem;
+            padding-bottom: 1.1rem;
+            border-bottom: 1px solid rgba(99, 102, 241, 0.3);
+        }
+
+        .section-icon {
+            font-size: 2.2rem;
+            color: var(--secondary-glow);
+        }
+
+        .section-title {
+            font-size: 1.7rem;
+            color: var(--secondary-glow);
+            font-weight: 700;
+        }
+
+        /* Threats List */
+        .threats-grid {
+            display: grid;
+            gap: 1.4rem;
+        }
+
+        .threat-card {
+            background: rgba(40, 51, 79, 0.7);
+            padding: 1.8rem;
+            border-left: 4px solid;
+            border-radius: 10px;
+            transition: all 0.3s;
+        }
+
+        .threat-card:hover {
+            transform: translateX(6px);
+            background: rgba(40, 51, 79, 0.9);
+        }
+
+        .threat-card.sql {
+            border-color: #ef4444;
+        }
+
+        .threat-card.xss {
+            border-color: #f59e0b;
+        }
+
+        .threat-card.path {
+            border-color: #eab308;
+        }
+
+        .threat-card.scanner {
+            border-color: #8b5cf6;
+        }
+
+        .threat-card.command {
+            border-color: #ec4899;
+        }
+
+        .threat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.9rem;
+        }
+
+        .threat-type {
+            font-weight: 700;
+            color: var(--secondary-glow);
+            font-size: 1.25rem;
+        }
+
+        .threat-badge {
+            padding: 0.3rem 0.9rem;
+            border-radius: 22px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .threat-badge.critical {
+            background: #ef4444;
+            color: white;
+        }
+
+        .threat-badge.high {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .threat-badge.medium {
+            background: #eab308;
+            color: #0f172a;
+        }
+
+        .threat-badge.low {
+            background: #8b5cf6;
+            color: white;
+        }
+
+        .threat-desc {
+            color: #e2e8f0;
+            margin-bottom: 1rem;
+            font-size: 1.05rem;
+        }
+
+        .threat-line {
+            color: #94a3b8;
+            font-size: 0.95rem;
+            word-break: break-all;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 1rem;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            line-height: 1.5;
+        }
+
+        /* AI Analysis */
+        .ai-section {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(139, 92, 246, 0.15));
+            border: 1px solid #8b5cf6;
+        }
+
+        .ai-content {
+            line-height: 1.8;
+            color: var(--text-primary);
+            white-space: pre-wrap;
+            font-size: 1.05rem;
+        }
+
+        .no-ai {
+            text-align: center;
+            padding: 3.5rem 2rem;
+            color: #94a3b8;
+            font-style: italic;
+            font-size: 1.1rem;
+        }
+
+        /* Success Message */
+        .success-message {
+            text-align: center;
+            padding: 4.5rem 2rem;
+        }
+
+        .success-icon {
+            font-size: 5.5rem;
+            margin-bottom: 1.2rem;
+            color: #10b981;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-12px);
+            }
+        }
+
+        .success-text {
+            font-size: 1.8rem;
+            color: #10b981;
+            margin-bottom: 0.7rem;
+            font-weight: 700;
+        }
+
+        .success-subtext {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        /* Error Table */
+        .error-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 1.3rem;
+        }
+
+        .error-item {
+            background: rgba(40, 51, 79, 0.7);
+            padding: 1.8rem 1.2rem;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid rgba(239, 68, 68, 0.4);
+        }
+
+        .error-code {
+            font-size: 2.3rem;
+            color: #ef4444;
+            font-weight: 800;
+            margin-bottom: 0.6rem;
+        }
+
+        .error-count {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+
+        /* PDF Export */
+        .print-export-section {
+            text-align: center;
+            margin-top: 2rem;
+        }
+
+        .print-button {
+            background: linear-gradient(135deg, #ef4444, #f97316);
+            color: white;
+            border: none;
+            padding: 0.9rem 2.2rem;
+            border-radius: 14px;
+            font-family: 'Space Mono', monospace;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(239, 68, 68, 0.5);
+            transition: all 0.3s;
+            font-size: 1.1rem;
+        }
+
+        .print-button:hover {
+            transform: scale(1.06);
+            box-shadow: 0 7px 25px rgba(239, 68, 68, 0.7);
+        }
+
+        /* Print Styles */
+        @media print {
+
+            .back-btn,
+            .print-export-section {
+                display: none !important;
+            }
+
+            body,
+            h1,
+            h2,
+            p,
+            div,
+            span,
+            a,
+            li,
+            td,
+            th,
+            .stat-value,
+            .stat-label,
+            .threat-type,
+            .threat-desc,
+            .threat-line,
+            .ai-content,
+            .error-code,
+            .error-count,
+            .section-title,
+            .success-text,
+            .success-subtext {
+                color: black !important;
+                background: white !important;
+            }
+
+            * {
+                -webkit-transition: none !important;
+                transition: none !important;
+                animation: none !important;
+                text-shadow: none !important;
+                box-shadow: none !important;
+                filter: none !important;
+            }
+
+            @page {
+                margin: 2cm;
+            }
+
+            .stat-card,
+            .threat-card,
+            .error-item {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <div class="logo-shield"></div> <!-- ← НА ЭТО -->
+                <h1>Отчёт GoGuard</h1>
+            </div>
+            <p class="subtitle">Анализ завершён</p>
+            <a href="/" class="back-btn">← Вернуться</a>
+        </header>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-value">{{.TotalLines}}</div>
+                <div class="stat-label">Строк проанализировано</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{len .Threats}}</div>
+                <div class="stat-label">Угроз обнаружено</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{len .ErrorCount}}</div>
+                <div class="stat-label">Типов HTTP-ошибок</div>
+            </div>
+        </div>
+
+        {{if .Threats}}
+<div class="section">
+    <div class="section-header">
+        <span class="section-icon">🔍</span>
+        <h2 class="section-title">Обнаруженные угрозы</h2>
+    </div>
+    <div class="threats-grid">
+        {{range .Threats}}
+        <div class="threat-card 
+            {{if eq .Type "SQL Injection"}}sql
+            {{else if eq .Type "XSS Attack"}}xss
+            {{else if eq .Type "Path Traversal"}}path
+            {{else if eq .Type "Scanner Detected"}}scanner
+            {{else}}command{{end}}">
+            
+            <div class="threat-header">
+                <div class="threat-type">⚠️ {{.Type}}</div>
+                <span class="threat-badge 
+                    {{if eq .Type "SQL Injection"}}critical
+                    {{else if eq .Type "XSS Attack"}}high
+                    {{else if eq .Type "Command Injection"}}critical
+                    {{else}}medium{{end}}">
+                    
+                    {{if eq .Type "SQL Injection"}}Critical
+                    {{else if eq .Type "XSS Attack"}}High
+                    {{else if eq .Type "Command Injection"}}Critical
+                    {{else}}Medium{{end}}
+                </span>
+            </div>
+            <div class="threat-desc">{{.Description}}</div>
+            <div class="threat-line">{{.Line}}</div>
+        </div>
+        {{end}}
+    </div>
+</div>
+{{else}}
+        <div class="section">
+            <div class="success-message">
+                <div class="success-icon">✓</div>
+                <div class="success-text">Угроз не обнаружено!</div>
+                <div class="success-subtext">Ваш сервер в безопасности</div>
+            </div>
+        </div>
+        {{end}}
+
+        {{if .ErrorCount}}
+        <div class="section">
+            <div class="section-header">
+                <span class="section-icon">📊</span>
+                <h2 class="section-title">HTTP-ошибки</h2>
+            </div>
+            <div class="error-grid">
+                {{range $code, $count := .ErrorCount}}
+                <div class="error-item">
+                    <div class="error-code">{{$code}}</div>
+                    <div class="error-count">{{$count}} раз</div>
+                </div>
+                {{end}}
+            </div>
+        </div>
+        {{end}}
+
+        <div class="section ai-section">
+            <div class="section-header">
+                <span class="section-icon">🤖</span>
+                <h2 class="section-title">Рекомендация ИИ</h2>
+            </div>
+            {{if .Threats}}
+            {{if .HasAIAnalysis}}
+            <div class="ai-content">{{.AIAnalysis}}</div>
+            {{else}}
+            <div class="no-ai">
+                Вы не указали API-ключ OpenRouter.<br>
+                Без него ИИ-анализ недоступен.<br>
+                <a href="/" style="color: #8b5cf6; text-decoration: underline;">Вернуться и добавить ключ</a>
+            </div>
+            {{end}}
+            {{else}}
+            <div class="no-ai">
+                Угроз не обнаружено — ИИ-анализ не требуется.<br>
+                Ваш сервер в безопасности 🛡️
+            </div>
+            {{end}}
+        </div>
+
+        <div class="print-export-section">
+            <button class="print-button" onclick="window.print()">
+                📥 Скачать отчёт в PDF
+            </button>
+            <p style="color: #94a3b8; margin-top: 0.8rem; font-size: 0.95rem;">
+                Нажмите кнопку → выберите «Сохранить как PDF» в диалоге печати
+            </p>
+        </div>
+    </div>
+</body>
+
+</html>
