@@ -21,7 +21,7 @@ git clone https://github.com/yourusername/goguard.git
 cd goguard
 go run main.go
 
-Откройте http://localhost:8080 и загрузите логи для анализа!
+Откройте http://localhost:10000 и загрузите логи для анализа!
 🛠 Технологии
 
     Backend: Go
