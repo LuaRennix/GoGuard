@@ -107,7 +107,7 @@ func main() {
 
 	port := os.Getenv("PORT")
 	if port == "" {
-		port = "8080"
+		port = "10000"
 	}
 
 	fmt.Printf("🚀 GoGuard запущен на http://localhost:%s\n", port)
@@ -355,3 +355,4 @@ func truncate(s string, maxLen int) string {
 	}
 	return s[:maxLen] + "..."
 }
+
