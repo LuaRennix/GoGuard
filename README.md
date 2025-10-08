@@ -4,10 +4,6 @@
 
 *AI-помощник для обнаружения кибератак в логах веб-сервера*
 
-![Go](https://img.shields.io/badge/Go-1.21+-00ADD8?logo=go)
-![Security](https://img.shields.io/badge/Security-Analysis-red)
-![OpenAI](https://img.shields.io/badge/AI-Recommendations-00A67E)
-
 </div>
 
 ## ✨ Возможности
@@ -28,7 +24,7 @@ go run main.go
 Откройте http://localhost:8080 и загрузите логи для анализа!
 🛠 Технологии
 
-    Backend: Go, Gin Framework
+    Backend: Go
 
     Frontend: HTML5, CSS3, JavaScript
 
