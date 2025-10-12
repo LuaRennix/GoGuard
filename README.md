@@ -1,49 +1,19 @@
-# 🛡️ GoGuard - Анализатор логов безопасности
+# README
 
-<div align="center">
+## About
 
-*AI-помощник для обнаружения кибератак в логах веб-сервера*
+This is the official Wails Vanilla template.
 
-</div>
+You can configure the project by editing `wails.json`. More information about the project settings can be found
+here: https://wails.io/docs/reference/project-config
 
-## ✨ Возможности
+## Live Development
 
-- 🔍 **Обнаружение угроз**: SQL-инъекции, XSS-атаки, Path Traversal
-- 🤖 **AI-анализ**: Интеллектуальные рекомендации через OpenRouter
-- 📊 **Визуальная аналитика**: Цветовые индикаторы и статистика
-- 📥 **Экспорт отчетов**: Сохранение результатов в PDF
+To run in live development mode, run `wails dev` in the project directory. This will run a Vite development
+server that will provide very fast hot reload of your frontend changes. If you want to develop in a browser
+and have access to your Go methods, there is also a dev server that runs on http://localhost:34115. Connect
+to this in your browser, and you can call your Go code from devtools.
 
-## 🚀 Быстрый старт
+## Building
 
-```bash
-# Установка и запуск
-git clone https://github.com/yourusername/goguard.git
-cd goguard
-go run main.go
-
-Откройте http://localhost:10000 и загрузите логи для анализа!
-🛠 Технологии
-
-    Backend: Go
-
-    Frontend: HTML5, CSS3, JavaScript
-
-    AI: OpenRouter API
-
-    Security: Кастомные паттерны обнаружения
-
-📊 Что обнаруживает
-Угроза	Уровень риска
-SQL Injection	🔴 Критический
-XSS Attack	🟡 Высокий
-Path Traversal	🟡 Средний
-Security Scanners	🔵 Низкий
-🎯 Использование
-
-    Загрузите логи веб-сервера
-
-    Проанализируйте автоматическое сканирование
-
-    Получите AI-рекомендации
-
-    Экспортируйте отчет в PDF
+To build a redistributable, production mode package, use `wails build`.

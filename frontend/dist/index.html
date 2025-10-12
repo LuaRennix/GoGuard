@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoGuard — Анализатор логов безопасности</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+
+    <style>
+        :root {
+            --bg-dark: #0a0a0a;
+            --bg-darker: #050505;
+            --bg-card: #111111;
+            --bg-element: #1a1a1a;
+            --text-primary: #ffffff;
+            --text-secondary: #b0b0b0;
+            --text-muted: #888888;
+            --border-color: #2a2a2a;
+            --border-focus: #555555;
+            --accent-primary: #ffffff;
+            --accent-secondary: #e0e0e0;
+            --primary-glow: #6a4dff;
+            --secondary-glow: #00d4ff;
+            --accent-pink: #ec4899;
+            --accent-violet: #8b5cf6;
+            --accent-cyan: #22d3ee;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
+            --shadow-md: 0 4px 6px rgba(0,0,0,0.3), 0 1px 3px rgba(0,0,0,0.2);
+            --shadow-lg: 0 10px 15px rgba(0,0,0,0.3), 0 4px 6px rgba(0,0,0,0.2);
+            --shadow-xl: 0 20px 25px rgba(0,0,0,0.3), 0 10px 10px rgba(0,0,0,0.2);
+            --radius-sm: 4px;
+            --radius-md: 8px;
+            --radius-lg: 12px;
+            --radius-xl: 16px;
+            --glow-primary: 0 0 10px rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            margin: 0; padding: 0; box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 2rem 1rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Animated background elements */
+        .bg-elements {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .floating-element {
+            position: absolute;
+            bottom: -100px;
+            opacity: 0;
+            animation: rise 15s linear infinite;
+            filter: brightness(1.2) drop-shadow(0 0 3px rgba(255,255,255,0.3));
+        }
+
+        @keyframes rise {
+            0% { transform: translateY(0) rotate(0deg) scale(0.8); opacity: 0; }
+            10% { opacity: 0.7; }
+            90% { opacity: 0.7; }
+            100% { transform: translateY(-120vh) rotate(360deg) scale(1.2); opacity: 0; }
+        }
+
+        .floating-shape {
+            position: absolute;
+            bottom: -50px;
+            opacity: 0;
+            animation: rise-shape 20s linear infinite;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
+        }
+
+        @keyframes rise-shape {
+            0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.4; }
+            90% { opacity: 0.4; }
+            100% { transform: translateY(-120vh) rotate(360deg); opacity: 0; }
+        }
+
+        .grid-pattern {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: -1;
+            opacity: 0.5;
+        }
+
+        .pulse-dots {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: -1;
+        }
+
+        .pulse-dot {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            animation: pulse 3s infinite ease-in-out;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.2; }
+            50% { transform: scale(1.5); opacity: 0.5; }
+        }
+
+        /* Card Component */
+        .card {
+            max-width: 700px;
+            width: 100%;
+            background: var(--bg-card);
+            border-radius: var(--radius-xl);
+            box-shadow: var(--shadow-xl), var(--glow-primary);
+            padding: 3rem;
+            z-index: 5;
+            position: relative;
+            margin: 0 auto;
+            border: 1px solid var(--border-color);
+        }
+        .card:hover { 
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg), 0 0 15px rgba(255, 255, 255, 0.15);
+        }
+
+        /* Logo */
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1.2rem;
+            margin-bottom: 1.8rem;
+        }
+        .logo-shield {
+            width: 56px; height: 56px;
+            background: var(--accent-primary);
+            border-radius: 12px;
+            display: flex; 
+            align-items: center; 
+            justify-content: center;
+            box-shadow: var(--shadow-md);
+            position: relative;
+            overflow: hidden;
+        }
+        .logo-shield::before {
+            content: "G";
+            color: var(--bg-dark);
+            font-size: 1.8rem;
+            font-weight: 900;
+            z-index: 2;
+        }
+        .logo-shield::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 50%;
+            background: rgba(0, 0, 0, 0.1);
+        }
+        .logo-text {
+            font-size: 2.8rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: -0.5px;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+        }
+
+        .tagline {
+            text-align: center;
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+            font-size: 1.1rem;
+            line-height: 1.6;
+            font-weight: 400;
+        }
+
+        /* Form */
+        .form-group { 
+            margin-bottom: 1.5rem; 
+        }
+        label {
+            display: block;
+            margin-bottom: 0.7rem;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+        input[type="password"] {
+            width: 100%;
+            padding: 0.9rem 1.2rem;
+            background: var(--bg-element);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+        input[type="password"]:focus {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.1);
+            outline: none;
+        }
+        .api-help {
+            display: inline-block;
+            margin-top: 0.5rem;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            cursor: pointer;
+            transition: color 0.2s ease;
+            font-weight: 500;
+        }
+        .api-help:hover { 
+            color: var(--accent-primary); 
+            text-decoration: underline;
+        }
+
+        button {
+            width: 100%;
+            padding: 1.2rem;
+            border: none;
+            border-radius: var(--radius-lg);
+            font-family: inherit;
+            background: var(--accent-primary);
+            color: var(--bg-dark);
+            font-size: 1.1rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-transform: none;
+            cursor: pointer;
+            transition: all 0.35s ease;
+            box-shadow: var(--shadow-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        button:hover {
+            background: var(--accent-secondary);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+        button:disabled { 
+            opacity: 0.6; 
+            cursor: not-allowed; 
+            transform: none;
+        }
+
+        /* Loading */
+        .loading { 
+            display: none; 
+            text-align: center; 
+            padding: 2rem; 
+            color: var(--text-secondary); 
+        }
+        .loading.show { 
+            display: block; 
+        }
+        .spinner {
+            width: 40px; 
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top-color: var(--accent-primary);
+            border-radius: 50%;
+            margin: 0 auto;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 
+            to { 
+                transform: rotate(360deg); 
+            } 
+        }
+
+        /* Results */
+        .results { 
+            display: none; 
+            margin-top: 2rem; 
+        }
+        .results.show { 
+            display: block; 
+        }
+
+        .stats-container {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 2rem;
+            gap: 1rem;
+        }
+
+        .stat-card {
+            flex: 1;
+            background: var(--bg-element);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem 1rem;
+            text-align: center;
+            border: 1px solid var(--border-color);
+            transition: transform 0.2s ease;
+            box-shadow: var(--shadow-sm);
+        }
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-md);
+        }
+        .stat-value { 
+            font-size: 2rem; 
+            font-weight: 700; 
+            color: var(--accent-primary); 
+            margin-bottom: 0.25rem;
+        }
+        .stat-label { 
+            color: var(--text-secondary); 
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        /* Стили для уровней угроз */
+        .threat-card {
+            background: var(--bg-element);
+            border-left: 4px solid;
+            border-radius: var(--radius-md);
+            padding: 1.2rem;
+            margin-top: 1rem;
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.2s ease;
+            overflow: hidden;
+        }
+        .threat-card:hover {
+            transform: translateX(4px);
+        }
+        .threat-card.critical { 
+            border-left-color: #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+        }
+        .threat-card.high { 
+            border-left-color: #f97316;
+            background: rgba(249, 115, 22, 0.1);
+        }
+        .threat-card.medium { 
+            border-left-color: #eab308;
+            background: rgba(234, 179, 8, 0.1);
+        }
+        .threat-card.low { 
+            border-left-color: #22c55e;
+            background: rgba(34, 197, 94, 0.1);
+        }
+
+        .threat-type { 
+            font-weight: 600; 
+            color: var(--text-primary); 
+            font-size: 1.1rem; 
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .threat-line { 
+            background: rgba(255, 255, 255, 0.05); 
+            padding: 0.7rem; 
+            border-radius: var(--radius-sm); 
+            margin-top: 0.5rem; 
+            font-size: 0.9rem; 
+            font-family: 'Space Mono', monospace;
+            border: 1px solid var(--border-color);
+            word-break: break-all;
+            overflow-wrap: break-word;
+            white-space: pre-wrap;
+        }
+        .threat-desc {
+            margin-top: 0.5rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        .ai-analysis {
+            background: var(--bg-element);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            margin-top: 2rem;
+            box-shadow: var(--shadow-sm);
+        }
+        .ai-analysis-title {
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .success-message {
+            text-align: center;
+            padding: 2rem;
+            font-size: 1.3rem;
+            color: #06d6a0;
+            background: var(--bg-element);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin: 1.5rem 0 1rem;
+            color: var(--text-primary);
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        /* Features */
+        .features {
+            margin-top: 2.6rem;
+            padding-top: 2rem;
+            border-top: 1px solid var(--border-color);
+            text-align: center;
+        }
+
+        .feature {
+            display: inline-block;
+            margin: 0.6rem;
+            padding: 0.7rem 1.2rem;
+            background: rgba(40, 51, 79, 0.5);
+            border-radius: 12px;
+            font-size: 1.02rem;
+            color: #e0e0ff;
+            font-weight: 600;
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            transition: all 0.3s ease;
+            backdrop-filter: blur(4px);
+        }
+
+        .feature::before {
+            content: "✓";
+            color: var(--secondary-glow);
+            font-weight: bold;
+            margin-right: 0.6rem;
+            font-size: 1.2rem;
+        }
+
+        .feature:hover {
+            background: rgba(139, 92, 246, 0.2);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(106, 77, 255, 0.3);
+            color: white;
+        }
+
+        /* Footer */
+        .footer {
+            margin-top: 3rem;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        .contact-links {
+            display: flex;
+            justify-content: center;
+            gap: 1.4rem;
+            margin-top: 0.8rem;
+        }
+
+        .contact-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.7rem 1.6rem;
+            background: rgba(40, 51, 79, 0.7);
+            border: 1px solid rgba(139, 92, 246, 0.5);
+            border-radius: 16px;
+            color: white;
+            text-decoration: none;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 16px rgba(139, 92, 246, 0.2);
+            backdrop-filter: blur(5px);
+        }
+
+        .contact-btn:hover {
+            background: rgba(139, 92, 246, 0.3);
+            transform: scale(1.05) translateY(-2px);
+            box-shadow: 0 6px 20px rgba(139, 92, 246, 0.4);
+            color: #e0e0e0;
+        }
+
+        .contact-btn.github:hover {
+            background: rgba(100, 100, 100, 0.3);
+            box-shadow: 0 6px 20px rgba(100, 100, 100, 0.4);
+        }
+
+        .contact-btn.telegram:hover {
+            background: rgba(0, 221, 255, 0.2);
+            box-shadow: 0 6px 20px rgba(0, 221, 255, 0.4);
+            color: #00ddff;
+        }
+
+        /* Warning Box */
+        .warning {
+            background: rgba(239, 68, 68, 0.15);
+            border-left: 4px solid #ef4444;
+            padding: 1.2rem;
+            border-radius: 12px;
+            margin-top: 2rem;
+            font-size: 0.92rem;
+            color: #fca5a5;
+            line-height: 1.6;
+        }
+
+        /* File info */
+        .file-info {
+            background: var(--bg-element);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 1rem;
+            margin-bottom: 1rem;
+            display: none;
+        }
+        .file-info.show {
+            display: block;
+        }
+
+        @media (max-width: 640px) {
+            .card {
+                padding: 2rem 1.5rem;
+            }
+            .stats-container {
+                flex-direction: column;
+            }
+            .logo-text {
+                font-size: 2.2rem;
+            }
+            .logo-shield {
+                width: 48px;
+                height: 48px;
+            }
+            .contact-links {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated background elements -->
+    <div class="bg-elements" id="bgElements">
+        <!-- Сетка для технологического фона -->
+        <div class="grid-pattern"></div>
+        
+        <!-- Анимированные точки -->
+        <div class="pulse-dots" id="pulseDots"></div>
+    </div>
+
+    <div class="card">
+        <div class="logo">
+            <div class="logo-shield"></div>
+            <h1 class="logo-text">GoGuard</h1>
+        </div>
+
+        <p class="tagline">Интеллектуальный анализатор логов безопасности веб-сервера с поддержкой ИИ.</p>
+
+        <div class="file-info" id="fileInfo"></div>
+
+        <div class="form-group">
+            <label>API-ключ OpenRouter (опционально):</label>
+            <input type="password" id="apiKey" placeholder="sk-or-v1-...">
+            <a class="api-help" onclick="openAPIHelp()">❓ Как получить API-ключ?</a>
+        </div>
+
+        <button onclick="selectAndAnalyze()">
+            <i class="bi bi-folder2-open"></i>
+            Выбрать и проанализировать лог
+        </button>
+
+        <div class="warning">
+            ⚠️ API-ключ используется только для генерации рекомендаций ИИ и не сохраняется на сервере.
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p style="margin-top:1rem;">Анализируем логи...</p>
+        </div>
+
+        <div class="results" id="results"></div>
+
+        <div class="features">
+            <div class="feature">Обнаружение SQL-инъекций</div>
+            <div class="feature">Поиск XSS-атак</div>
+            <div class="feature">Анализ сканеров уязвимостей</div>
+            <div class="feature">Подсчёт HTTP-ошибок</div>
+            <div class="feature">ИИ-рекомендации (при наличии ключа)</div>
+        </div>
+
+        <div class="footer">
+            <p>Создано с ❤️ для безопасности веба</p>
+            <div class="contact-links">
+                <a href="https://github.com/LuaRennix" target="_blank" class="contact-btn github">
+                    <i class="bi bi-github"></i> GitHub
+                </a>
+                <a href="https://t.me/Kwizz_hh" target="_blank" class="contact-btn telegram">
+                    <i class="bi bi-telegram"></i> Telegram
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Create animated background elements
+        function createBackgroundElements() {
+            const bgContainer = document.getElementById('bgElements');
+            const emojis = ['🔒', '🛡️', '⚡', '🔍', '🚨', '💻', '🌐', '📊', '🔑', '📜', '👨‍💻', '👩‍💻', '🔧', '🖥️', '📱'];
+            const shapes = ['circle', 'square', 'triangle', 'hexagon'];
+            
+            // Create emoji elements
+            for (let i = 0; i < 20; i++) {
+                const element = document.createElement('div');
+                element.className = 'floating-element';
+                element.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                element.style.left = `${Math.random() * 100}%`;
+                element.style.animationDelay = `${Math.random() * 20}s`;
+                element.style.fontSize = `${Math.random() * 1 + 1}rem`;
+                bgContainer.appendChild(element);
+            }
+            
+            // Create geometric shapes
+            for (let i = 0; i < 15; i++) {
+                const shape = document.createElement('div');
+                shape.className = 'floating-shape';
+                
+                const size = Math.random() * 40 + 20;
+                shape.style.width = `${size}px`;
+                shape.style.height = `${size}px`;
+                
+                const shapeType = shapes[Math.floor(Math.random() * shapes.length)];
+                if (shapeType === 'circle') {
+                    shape.style.borderRadius = '50%';
+                } else if (shapeType === 'triangle') {
+                    shape.style.width = '0';
+                    shape.style.height = '0';
+                    shape.style.borderLeft = `${size/2}px solid transparent`;
+                    shape.style.borderRight = `${size/2}px solid transparent`;
+                    shape.style.borderBottom = `${size}px solid rgba(255, 255, 255, 0.08)`;
+                    shape.style.background = 'transparent';
+                } else if (shapeType === 'hexagon') {
+                    shape.style.clipPath = 'polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%)';
+                }
+                
+                shape.style.left = `${Math.random() * 100}%`;
+                shape.style.animationDelay = `${Math.random() * 25}s`;
+                bgContainer.appendChild(shape);
+            }
+
+            // Add pulsing dots
+            const dotsContainer = document.getElementById('pulseDots');
+            for (let i = 0; i < 25; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'pulse-dot';
+                dot.style.left = `${Math.random() * 100}%`;
+                dot.style.top = `${Math.random() * 100}%`;
+                dot.style.animationDelay = `${Math.random() * 5}s`;
+                dotsContainer.appendChild(dot);
+            }
+        }
+
+        function openAPIHelp() {
+            window.open('https://openrouter.ai/keys', '_blank');
+        }
+
+        async function selectAndAnalyze() {
+            const apiKey = document.getElementById('apiKey').value;
+            const loading = document.getElementById('loading');
+            const results = document.getElementById('results');
+            const fileInfo = document.getElementById('fileInfo');
+
+            try {
+                // Вызываем Go функцию для выбора файла
+                const filePath = await window.go.main.App.SelectFile();
+                if (!filePath) return;
+
+                // Показываем информацию о выбранном файле
+                const fileName = filePath.split(/[\\/]/).pop();
+                fileInfo.innerHTML = `<strong>📁 Выбран файл:</strong> ${fileName}`;
+                fileInfo.classList.add('show');
+
+                loading.classList.add('show');
+                results.classList.remove('show');
+                results.innerHTML = '';
+
+                // Вызываем Go функцию для анализа файла
+                const report = await window.go.main.App.AnalyzeFile(filePath, apiKey);
+
+                loading.classList.remove('show');
+                displayResults(report);
+            } catch (error) {
+                loading.classList.remove('show');
+                alert('Ошибка: ' + error);
+            }
+        }
+
+        function displayResults(report) {
+            const resultsDiv = document.getElementById('results');
+            let html = '';
+
+            // Statistics
+            html += `<div class="stats-container">`;
+            html += `<div class="stat-card"><div class="stat-value">${report.totalLines}</div><div class="stat-label">Строк</div></div>`;
+            html += `<div class="stat-card"><div class="stat-value">${report.threats.length}</div><div class="stat-label">Угроз</div></div>`;
+            html += `<div class="stat-card"><div class="stat-value">${Object.keys(report.errorCount).length}</div><div class="stat-label">Ошибок</div></div>`;
+            html += `</div>`;
+
+            if (report.threats.length > 0) {
+                html += `<h2 class="section-title">🔍 Обнаруженные угрозы</h2>`;
+                
+                // Сортируем угрозы по уровню опасности (от критических к низким)
+                const sortedThreats = [...report.threats].sort((a, b) => {
+                    const levelA = getThreatLevel(a.type);
+                    const levelB = getThreatLevel(b.type);
+                    const levelOrder = { 'critical': 0, 'high': 1, 'medium': 2, 'low': 3 };
+                    return levelOrder[levelA] - levelOrder[levelB];
+                });
+
+                sortedThreats.forEach(threat => {
+                    const level = getThreatLevel(threat.type);
+                    const levelText = {
+                        'critical': 'КРИТИЧЕСКИЙ',
+                        'high': 'ВЫСОКИЙ',
+                        'medium': 'СРЕДНИЙ', 
+                        'low': 'НИЗКИЙ'
+                    }[level];
+                    
+                    const icon = {
+                        'critical': '💀',
+                        'high': '🔴',
+                        'medium': '🟡',
+                        'low': '🟢'
+                    }[level];
+                    
+                    html += `<div class="threat-card ${level}">
+                        <div class="threat-type">${icon} ${threat.type} <span style="color: var(--text-secondary); font-size: 0.8rem; margin-left: 10px;">Уровень: ${levelText}</span></div>
+                        <div class="threat-line">${threat.line}</div>
+                        <div class="threat-desc">${threat.description}</div>
+                    </div>`;
+                });
+                
+                if (report.hasAIAnalysis) {
+                    html += `<div class="ai-analysis">
+                        <div class="ai-analysis-title">🤖 Рекомендации ИИ</div>
+                        ${report.aiAnalysis}
+                    </div>`;
+                }
+            } else {
+                html += `<div class="success-message">✓ Угроз не обнаружено!</div>`;
+            }
+
+            resultsDiv.innerHTML = html;
+            resultsDiv.classList.add('show');
+        }
+
+        function getThreatLevel(threatType) {
+            switch(threatType) {
+                case 'SQL Injection':
+                case 'Command Injection':
+                    return 'critical';
+                case 'XSS Attack':
+                    return 'high';
+                case 'Path Traversal':
+                    return 'medium';
+                case 'Scanner Detected':
+                    return 'low';
+                default:
+                    return 'medium';
+            }
+        }
+
+        // Initialize background animation when page loads
+        document.addEventListener('DOMContentLoaded', createBackgroundElements);
+    </script>
+</body>
+</html>
