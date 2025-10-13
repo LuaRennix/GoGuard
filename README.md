@@ -1,17 +1,11 @@
 # README
 
-# GoGuard
+## About
 
-Desktop application for web server log analysis. Detects SQLi, XSS, Path Traversal attacks using regex patterns and AI recommendations through OpenRouter API.
+This is the official Wails Vanilla template.
 
-**Key Features:**
-- Standalone executable (no server/browser required)
-- AI-powered security recommendations  
-- PDF report generation
-- Color-coded threat levels
-- Cross-platform support
-
-Download the executable or build from source.
+You can configure the project by editing `wails.json`. More information about the project settings can be found
+here: https://wails.io/docs/reference/project-config
 
 ## Live Development
 

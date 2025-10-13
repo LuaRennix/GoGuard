@@ -4,4 +4,6 @@ import {main} from '../models';
 
 export function AnalyzeFile(arg1:string,arg2:string):Promise<main.Report>;
 
+export function ScanSystem(arg1:string):Promise<main.SystemScanResult>;
+
 export function SelectFile():Promise<string>;

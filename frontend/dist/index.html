@@ -1,12 +1,15 @@
 <!DOCTYPE html>
 <html lang="ru">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GoGuard — Анализатор логов безопасности</title>
+    <title>GoGuard — Анализатор безопасности</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
 
     <style>
@@ -27,10 +30,10 @@
             --accent-pink: #ec4899;
             --accent-violet: #8b5cf6;
             --accent-cyan: #22d3ee;
-            --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
-            --shadow-md: 0 4px 6px rgba(0,0,0,0.3), 0 1px 3px rgba(0,0,0,0.2);
-            --shadow-lg: 0 10px 15px rgba(0,0,0,0.3), 0 4px 6px rgba(0,0,0,0.2);
-            --shadow-xl: 0 20px 25px rgba(0,0,0,0.3), 0 10px 10px rgba(0,0,0,0.2);
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+            --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.2);
+            --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.3), 0 4px 6px rgba(0, 0, 0, 0.2);
+            --shadow-xl: 0 20px 25px rgba(0, 0, 0, 0.3), 0 10px 10px rgba(0, 0, 0, 0.2);
             --radius-sm: 4px;
             --radius-md: 8px;
             --radius-lg: 12px;
@@ -39,7 +42,9 @@
         }
 
         * {
-            margin: 0; padding: 0; box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
 
         body {
@@ -63,19 +68,33 @@
             z-index: 0;
             overflow: hidden;
         }
+
         .floating-element {
             position: absolute;
             bottom: -100px;
             opacity: 0;
             animation: rise 15s linear infinite;
-            filter: brightness(1.2) drop-shadow(0 0 3px rgba(255,255,255,0.3));
+            filter: brightness(1.2) drop-shadow(0 0 3px rgba(255, 255, 255, 0.3));
         }
 
         @keyframes rise {
-            0% { transform: translateY(0) rotate(0deg) scale(0.8); opacity: 0; }
-            10% { opacity: 0.7; }
-            90% { opacity: 0.7; }
-            100% { transform: translateY(-120vh) rotate(360deg) scale(1.2); opacity: 0; }
+            0% {
+                transform: translateY(0) rotate(0deg) scale(0.8);
+                opacity: 0;
+            }
+
+            10% {
+                opacity: 0.7;
+            }
+
+            90% {
+                opacity: 0.7;
+            }
+
+            100% {
+                transform: translateY(-120vh) rotate(360deg) scale(1.2);
+                opacity: 0;
+            }
         }
 
         .floating-shape {
@@ -89,10 +108,23 @@
         }
 
         @keyframes rise-shape {
-            0% { transform: translateY(0) rotate(0deg); opacity: 0; }
-            10% { opacity: 0.4; }
-            90% { opacity: 0.4; }
-            100% { transform: translateY(-120vh) rotate(360deg); opacity: 0; }
+            0% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 0;
+            }
+
+            10% {
+                opacity: 0.4;
+            }
+
+            90% {
+                opacity: 0.4;
+            }
+
+            100% {
+                transform: translateY(-120vh) rotate(360deg);
+                opacity: 0;
+            }
         }
 
         .grid-pattern {
@@ -101,9 +133,9 @@
             left: 0;
             right: 0;
             bottom: 0;
-            background-image: 
-                linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
             background-size: 50px 50px;
             z-index: -1;
             opacity: 0.5;
@@ -122,14 +154,23 @@
             position: absolute;
             width: 6px;
             height: 6px;
-            background: rgba(255,255,255,0.2);
+            background: rgba(255, 255, 255, 0.2);
             border-radius: 50%;
             animation: pulse 3s infinite ease-in-out;
         }
 
         @keyframes pulse {
-            0%, 100% { transform: scale(1); opacity: 0.2; }
-            50% { transform: scale(1.5); opacity: 0.5; }
+
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 0.2;
+            }
+
+            50% {
+                transform: scale(1.5);
+                opacity: 0.5;
+            }
         }
 
         /* Card Component */
@@ -145,9 +186,51 @@
             margin: 0 auto;
             border: 1px solid var(--border-color);
         }
-        .card:hover { 
+
+        .card:hover {
             transform: translateY(-4px);
             box-shadow: var(--shadow-lg), 0 0 15px rgba(255, 255, 255, 0.15);
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1rem;
+        }
+
+        .tab {
+            padding: 0.8rem 1.5rem;
+            background: var(--bg-element);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md) var(--radius-md) 0 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tab.active {
+            background: var(--accent-primary);
+            color: var(--bg-dark);
+            border-color: var(--accent-primary);
+            box-shadow: 0 -2px 0 var(--accent-primary) inset;
+        }
+
+        .tab:not(.active):hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Tab Content */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
         }
 
         /* Logo */
@@ -158,17 +241,20 @@
             gap: 1.2rem;
             margin-bottom: 1.8rem;
         }
+
         .logo-shield {
-            width: 56px; height: 56px;
+            width: 56px;
+            height: 56px;
             background: var(--accent-primary);
             border-radius: 12px;
-            display: flex; 
-            align-items: center; 
+            display: flex;
+            align-items: center;
             justify-content: center;
             box-shadow: var(--shadow-md);
             position: relative;
             overflow: hidden;
         }
+
         .logo-shield::before {
             content: "G";
             color: var(--bg-dark);
@@ -176,6 +262,7 @@
             font-weight: 900;
             z-index: 2;
         }
+
         .logo-shield::after {
             content: "";
             position: absolute;
@@ -185,6 +272,7 @@
             height: 50%;
             background: rgba(0, 0, 0, 0.1);
         }
+
         .logo-text {
             font-size: 2.8rem;
             font-weight: 700;
@@ -203,9 +291,10 @@
         }
 
         /* Form */
-        .form-group { 
-            margin-bottom: 1.5rem; 
+        .form-group {
+            margin-bottom: 1.5rem;
         }
+
         label {
             display: block;
             margin-bottom: 0.7rem;
@@ -213,6 +302,7 @@
             font-size: 0.95rem;
             font-weight: 500;
         }
+
         input[type="password"] {
             width: 100%;
             padding: 0.9rem 1.2rem;
@@ -224,11 +314,13 @@
             font-size: 1rem;
             transition: all 0.3s ease;
         }
+
         input[type="password"]:focus {
             border-color: var(--accent-primary);
             box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.1);
             outline: none;
         }
+
         .api-help {
             display: inline-block;
             margin-top: 0.5rem;
@@ -239,8 +331,9 @@
             transition: color 0.2s ease;
             font-weight: 500;
         }
-        .api-help:hover { 
-            color: var(--accent-primary); 
+
+        .api-help:hover {
+            color: var(--accent-primary);
             text-decoration: underline;
         }
 
@@ -264,29 +357,33 @@
             justify-content: center;
             gap: 8px;
         }
+
         button:hover {
             background: var(--accent-secondary);
             transform: translateY(-2px);
             box-shadow: var(--shadow-lg);
         }
-        button:disabled { 
-            opacity: 0.6; 
-            cursor: not-allowed; 
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
             transform: none;
         }
 
         /* Loading */
-        .loading { 
-            display: none; 
-            text-align: center; 
-            padding: 2rem; 
-            color: var(--text-secondary); 
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-secondary);
         }
-        .loading.show { 
-            display: block; 
+
+        .loading.show {
+            display: block;
         }
+
         .spinner {
-            width: 40px; 
+            width: 40px;
             height: 40px;
             border: 4px solid rgba(255, 255, 255, 0.1);
             border-top-color: var(--accent-primary);
@@ -294,19 +391,21 @@
             margin: 0 auto;
             animation: spin 1s linear infinite;
         }
-        @keyframes spin { 
-            to { 
-                transform: rotate(360deg); 
-            } 
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
         }
 
         /* Results */
-        .results { 
-            display: none; 
-            margin-top: 2rem; 
+        .results {
+            display: none;
+            margin-top: 2rem;
         }
-        .results.show { 
-            display: block; 
+
+        .results.show {
+            display: block;
         }
 
         .stats-container {
@@ -326,18 +425,21 @@
             transition: transform 0.2s ease;
             box-shadow: var(--shadow-sm);
         }
+
         .stat-card:hover {
             transform: translateY(-4px);
             box-shadow: var(--shadow-md);
         }
-        .stat-value { 
-            font-size: 2rem; 
-            font-weight: 700; 
-            color: var(--accent-primary); 
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent-primary);
             margin-bottom: 0.25rem;
         }
-        .stat-label { 
-            color: var(--text-secondary); 
+
+        .stat-label {
+            color: var(--text-secondary);
             font-size: 0.9rem;
             font-weight: 500;
         }
@@ -353,47 +455,54 @@
             transition: transform 0.2s ease;
             overflow: hidden;
         }
+
         .threat-card:hover {
             transform: translateX(4px);
         }
-        .threat-card.critical { 
+
+        .threat-card.critical {
             border-left-color: #ef4444;
             background: rgba(239, 68, 68, 0.1);
         }
-        .threat-card.high { 
+
+        .threat-card.high {
             border-left-color: #f97316;
             background: rgba(249, 115, 22, 0.1);
         }
-        .threat-card.medium { 
+
+        .threat-card.medium {
             border-left-color: #eab308;
             background: rgba(234, 179, 8, 0.1);
         }
-        .threat-card.low { 
+
+        .threat-card.low {
             border-left-color: #22c55e;
             background: rgba(34, 197, 94, 0.1);
         }
 
-        .threat-type { 
-            font-weight: 600; 
-            color: var(--text-primary); 
-            font-size: 1.1rem; 
+        .threat-type {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 1.1rem;
             margin-bottom: 0.5rem;
             display: flex;
             align-items: center;
             gap: 8px;
         }
-        .threat-line { 
-            background: rgba(255, 255, 255, 0.05); 
-            padding: 0.7rem; 
-            border-radius: var(--radius-sm); 
-            margin-top: 0.5rem; 
-            font-size: 0.9rem; 
+
+        .threat-line {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.7rem;
+            border-radius: var(--radius-sm);
+            margin-top: 0.5rem;
+            font-size: 0.9rem;
             font-family: 'Space Mono', monospace;
             border: 1px solid var(--border-color);
             word-break: break-all;
             overflow-wrap: break-word;
             white-space: pre-wrap;
         }
+
         .threat-desc {
             margin-top: 0.5rem;
             color: var(--text-secondary);
@@ -409,6 +518,7 @@
             margin-top: 2rem;
             box-shadow: var(--shadow-sm);
         }
+
         .ai-analysis-title {
             font-weight: 600;
             margin-bottom: 1rem;
@@ -546,36 +656,116 @@
             margin-bottom: 1rem;
             display: none;
         }
+
         .file-info.show {
             display: block;
+        }
+
+        /* System Scan Results */
+        .system-result {
+            background: var(--bg-element);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            margin-top: 1rem;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .system-result-title {
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .system-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.8rem;
+            border-radius: var(--radius-sm);
+            margin-bottom: 0.8rem;
+            border-left: 4px solid;
+            transition: transform 0.2s ease;
+        }
+
+        .system-item:hover {
+            transform: translateX(4px);
+        }
+
+        .system-item.critical {
+            border-left-color: #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .system-item.high {
+            border-left-color: #f97316;
+            background: rgba(249, 115, 22, 0.1);
+        }
+
+        .system-item.medium {
+            border-left-color: #eab308;
+            background: rgba(234, 179, 8, 0.1);
+        }
+
+        .system-item.low {
+            border-left-color: #22c55e;
+            background: rgba(34, 197, 94, 0.1);
+        }
+
+        .system-item-header {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 600;
+            margin-bottom: 0.3rem;
+        }
+
+        .system-item-path {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+            word-break: break-all;
+            overflow-wrap: break-word;
+        }
+
+        .system-item-reason {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
         }
 
         @media (max-width: 640px) {
             .card {
                 padding: 2rem 1.5rem;
             }
+
             .stats-container {
                 flex-direction: column;
             }
+
             .logo-text {
                 font-size: 2.2rem;
             }
+
             .logo-shield {
                 width: 48px;
                 height: 48px;
             }
+
             .contact-links {
                 flex-wrap: wrap;
             }
         }
     </style>
 </head>
+
 <body>
     <!-- Animated background elements -->
     <div class="bg-elements" id="bgElements">
         <!-- Сетка для технологического фона -->
         <div class="grid-pattern"></div>
-        
+
         <!-- Анимированные точки -->
         <div class="pulse-dots" id="pulseDots"></div>
     </div>
@@ -586,31 +776,62 @@
             <h1 class="logo-text">GoGuard</h1>
         </div>
 
-        <p class="tagline">Интеллектуальный анализатор логов безопасности веб-сервера с поддержкой ИИ.</p>
+        <p class="tagline">Интеллектуальный анализатор безопасности веб-сервера и системы.</p>
 
-        <div class="file-info" id="fileInfo"></div>
-
-        <div class="form-group">
-            <label>API-ключ OpenRouter (опционально):</label>
-            <input type="password" id="apiKey" placeholder="sk-or-v1-...">
-            <a class="api-help" onclick="openAPIHelp()">❓ Как получить API-ключ?</a>
+        <!-- Tabs -->
+        <div class="tabs">
+            <div class="tab active" data-tab="logs">Анализ Логов</div>
+            <div class="tab" data-tab="system">Анализ системы</div>
         </div>
 
-        <button onclick="selectAndAnalyze()">
-            <i class="bi bi-folder2-open"></i>
-            Выбрать и проанализировать лог
-        </button>
+        <!-- Tab Content -->
+        <div class="tab-content active" id="logs-tab">
+            <div class="form-group">
+                <label>API-ключ OpenRouter (опционально):</label>
+                <input type="password" id="apiKeyLogs" placeholder="sk-or-v1-...">
+                <a class="api-help" onclick="openAPIHelp()">❓ Как получить API-ключ?</a>
+            </div>
 
-        <div class="warning">
-            ⚠️ API-ключ используется только для генерации рекомендаций ИИ и не сохраняется на сервере.
+            <button onclick="selectAndAnalyzeLogs()">
+                <i class="bi bi-folder2-open"></i>
+                Выбрать и проанализировать лог
+            </button>
+
+            <div class="warning">
+                ⚠️ API-ключ используется только для генерации рекомендаций ИИ и не сохраняется на сервере.
+            </div>
+
+            <div class="loading" id="loadingLogs"></div>
+            <div class="results" id="resultsLogs"></div>
         </div>
 
-        <div class="loading" id="loading">
-            <div class="spinner"></div>
-            <p style="margin-top:1rem;">Анализируем логи...</p>
-        </div>
+        <div class="tab-content" id="system-tab">
+            <!-- УДАЛЕНО: Поле для API-ключа OpenRouter -->
+            <!-- <div class="form-group">
+                <label>API-ключ OpenRouter (опционально):</label>
+                <input type="password" id="apiKeySystemOpenRouter" placeholder="sk-or-v1-...">
+                <a class="api-help" onclick="openAPIHelp()">❓ Как получить API-ключ?</a>
+            </div> -->
 
-        <div class="results" id="results"></div>
+            <!-- Поле для API-ключа VirusTotal -->
+            <div class="form-group">
+                <label>API-ключ VirusTotal (опционально):</label>
+                <input type="password" id="apiKeySystemVT" placeholder="a1b2c3d4... (VirusTotal)">
+                <a class="api-help" onclick="openVTAPIHelp()">❓ Где взять ключ VirusTotal?</a>
+            </div>
+
+            <button onclick="scanSystem()">
+                <i class="bi bi-shield-check"></i>
+                Сканировать систему
+            </button>
+
+            <div class="warning">
+                ⚠️ Сканирование системы может занять несколько минут. Не закрывайте окно.
+            </div>
+
+            <div class="loading" id="loadingSystem"></div>
+            <div class="results" id="resultsSystem"></div>
+        </div>
 
         <div class="features">
             <div class="feature">Обнаружение SQL-инъекций</div>
@@ -618,6 +839,8 @@
             <div class="feature">Анализ сканеров уязвимостей</div>
             <div class="feature">Подсчёт HTTP-ошибок</div>
             <div class="feature">ИИ-рекомендации (при наличии ключа)</div>
+            <div class="feature">Сканирование подозрительных процессов</div>
+            <div class="feature">Поиск опасных файлов</div>
         </div>
 
         <div class="footer">
@@ -639,7 +862,7 @@
             const bgContainer = document.getElementById('bgElements');
             const emojis = ['🔒', '🛡️', '⚡', '🔍', '🚨', '💻', '🌐', '📊', '🔑', '📜', '👨‍💻', '👩‍💻', '🔧', '🖥️', '📱'];
             const shapes = ['circle', 'square', 'triangle', 'hexagon'];
-            
+
             // Create emoji elements
             for (let i = 0; i < 20; i++) {
                 const element = document.createElement('div');
@@ -650,30 +873,30 @@
                 element.style.fontSize = `${Math.random() * 1 + 1}rem`;
                 bgContainer.appendChild(element);
             }
-            
+
             // Create geometric shapes
             for (let i = 0; i < 15; i++) {
                 const shape = document.createElement('div');
                 shape.className = 'floating-shape';
-                
+
                 const size = Math.random() * 40 + 20;
                 shape.style.width = `${size}px`;
                 shape.style.height = `${size}px`;
-                
+
                 const shapeType = shapes[Math.floor(Math.random() * shapes.length)];
                 if (shapeType === 'circle') {
                     shape.style.borderRadius = '50%';
                 } else if (shapeType === 'triangle') {
                     shape.style.width = '0';
                     shape.style.height = '0';
-                    shape.style.borderLeft = `${size/2}px solid transparent`;
-                    shape.style.borderRight = `${size/2}px solid transparent`;
+                    shape.style.borderLeft = `${size / 2}px solid transparent`;
+                    shape.style.borderRight = `${size / 2}px solid transparent`;
                     shape.style.borderBottom = `${size}px solid rgba(255, 255, 255, 0.08)`;
                     shape.style.background = 'transparent';
                 } else if (shapeType === 'hexagon') {
                     shape.style.clipPath = 'polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%)';
                 }
-                
+
                 shape.style.left = `${Math.random() * 100}%`;
                 shape.style.animationDelay = `${Math.random() * 25}s`;
                 bgContainer.appendChild(shape);
@@ -695,21 +918,30 @@
             window.open('https://openrouter.ai/keys', '_blank');
         }
 
-        async function selectAndAnalyze() {
-            const apiKey = document.getElementById('apiKey').value;
-            const loading = document.getElementById('loading');
-            const results = document.getElementById('results');
-            const fileInfo = document.getElementById('fileInfo');
+        // Switch tabs
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                // Remove active class from all tabs and content
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+                // Add active class to clicked tab and corresponding content
+                tab.classList.add('active');
+                const tabId = tab.getAttribute('data-tab');
+                document.getElementById(`${tabId}-tab`).classList.add('active');
+            });
+        });
+
+        // ===== ANALYZE LOGS =====
+        async function selectAndAnalyzeLogs() {
+            const apiKey = document.getElementById('apiKeyLogs').value;
+            const loading = document.getElementById('loadingLogs');
+            const results = document.getElementById('resultsLogs');
 
             try {
                 // Вызываем Go функцию для выбора файла
                 const filePath = await window.go.main.App.SelectFile();
                 if (!filePath) return;
-
-                // Показываем информацию о выбранном файле
-                const fileName = filePath.split(/[\\/]/).pop();
-                fileInfo.innerHTML = `<strong>📁 Выбран файл:</strong> ${fileName}`;
-                fileInfo.classList.add('show');
 
                 loading.classList.add('show');
                 results.classList.remove('show');
@@ -719,15 +951,15 @@
                 const report = await window.go.main.App.AnalyzeFile(filePath, apiKey);
 
                 loading.classList.remove('show');
-                displayResults(report);
+                displayLogResults(report);
             } catch (error) {
                 loading.classList.remove('show');
                 alert('Ошибка: ' + error);
             }
         }
 
-        function displayResults(report) {
-            const resultsDiv = document.getElementById('results');
+        function displayLogResults(report) {
+            const resultsDiv = document.getElementById('resultsLogs');
             let html = '';
 
             // Statistics
@@ -739,7 +971,7 @@
 
             if (report.threats.length > 0) {
                 html += `<h2 class="section-title">🔍 Обнаруженные угрозы</h2>`;
-                
+
                 // Сортируем угрозы по уровню опасности (от критических к низким)
                 const sortedThreats = [...report.threats].sort((a, b) => {
                     const levelA = getThreatLevel(a.type);
@@ -753,24 +985,24 @@
                     const levelText = {
                         'critical': 'КРИТИЧЕСКИЙ',
                         'high': 'ВЫСОКИЙ',
-                        'medium': 'СРЕДНИЙ', 
+                        'medium': 'СРЕДНИЙ',
                         'low': 'НИЗКИЙ'
                     }[level];
-                    
+
                     const icon = {
-                        'critical': '💀',
-                        'high': '🔴',
+                        'critical': '🔴',
+                        'high': '🟠',
                         'medium': '🟡',
                         'low': '🟢'
                     }[level];
-                    
+
                     html += `<div class="threat-card ${level}">
                         <div class="threat-type">${icon} ${threat.type} <span style="color: var(--text-secondary); font-size: 0.8rem; margin-left: 10px;">Уровень: ${levelText}</span></div>
                         <div class="threat-line">${threat.line}</div>
                         <div class="threat-desc">${threat.description}</div>
                     </div>`;
                 });
-                
+
                 if (report.hasAIAnalysis) {
                     html += `<div class="ai-analysis">
                         <div class="ai-analysis-title">🤖 Рекомендации ИИ</div>
@@ -785,8 +1017,121 @@
             resultsDiv.classList.add('show');
         }
 
+        // ===== SCAN SYSTEM =====
+        // ===== SCAN SYSTEM =====
+        async function scanSystem() {
+            const vtApiKey = document.getElementById('apiKeySystemVT').value; // <-- Берём ключ VirusTotal
+            const loading = document.getElementById('loadingSystem');
+            const results = document.getElementById('resultsSystem');
+
+            try {
+                loading.classList.add('show');
+                results.classList.remove('show');
+                results.innerHTML = '';
+
+                // Вызываем Go функцию для сканирования системы, передавая API-ключ VT
+                const systemReport = await window.go.main.App.ScanSystem(vtApiKey); // <-- Передаём vtApiKey
+
+                loading.classList.remove('show');
+                displaySystemResults(systemReport);
+            } catch (error) {
+                loading.classList.remove('show');
+                alert('Ошибка: ' + error);
+            }
+        }
+
+        function displaySystemResults(systemReport) {
+            const resultsDiv = document.getElementById('resultsSystem');
+            let html = '';
+
+            // Statistics
+            html += `<div class="stats-container">`;
+            html += `<div class="stat-card"><div class="stat-value">${systemReport.totalProcesses}</div><div class="stat-label">Процессов</div></div>`;
+            html += `<div class="stat-card"><div class="stat-value">${systemReport.suspiciousProcesses.length}</div><div class="stat-label">Подозрительных процессов</div></div>`;
+            html += `<div class="stat-card"><div class="stat-value">${systemReport.totalFilesScanned}</div><div class="stat-label">Файлов просканировано</div></div>`;
+            html += `<div class="stat-card"><div class="stat-value">${systemReport.suspiciousFiles.length}</div><div class="stat-label">Подозрительных файлов</div></div>`;
+            html += `</div>`;
+
+            // Suspicious Processes
+            if (systemReport.suspiciousProcesses.length > 0) {
+                html += `<h2 class="section-title">🖥️ Подозрительные процессы</h2>`;
+                systemReport.suspiciousProcesses.forEach(proc => {
+                    const level = proc.dangerLevel;
+                    const levelText = {
+                        'critical': 'КРИТИЧЕСКИЙ',
+                        'high': 'ВЫСОКИЙ',
+                        'medium': 'СРЕДНИЙ',
+                        'low': 'НИЗКИЙ'
+                    }[level];
+
+                    // Иконка для уровня опасности
+                    const icon = {
+                        'critical': '🔴',
+                        'high': '🟠',
+                        'medium': '🟡',
+                        'low': '🟢'
+                    }[level];
+
+                    // Иконка для источника анализа
+                    const sourceIcon = proc.source === 'vt' ? '🔵' : '🟢';
+                    const sourceLabel = proc.source === 'vt' ? 'VirusTotal' : 'Наш анализ';
+
+                    html += `<div class="system-item ${level}">
+                        <div class="system-item-header">
+                            <span>${icon} ${proc.name} (PID: ${proc.pid})</span>
+                            <span style="font-size: 0.8rem; color: var(--text-secondary);">Уровень: ${levelText} | ${sourceIcon} ${sourceLabel}</span>
+                        </div>
+                        <div class="system-item-path">${proc.path}</div>
+                        <div class="system-item-reason">${proc.reason}</div>
+                    </div>`;
+                });
+            } else {
+                html += `<div class="success-message">✓ Подозрительных процессов не найдено!</div>`;
+            }
+
+            // Suspicious Files
+            if (systemReport.suspiciousFiles.length > 0) {
+                html += `<h2 class="section-title">📁 Подозрительные файлы</h2>`;
+                systemReport.suspiciousFiles.forEach(file => {
+                    const level = file.dangerLevel;
+                    const levelText = {
+                        'critical': 'КРИТИЧЕСКИЙ',
+                        'high': 'ВЫСОКИЙ',
+                        'medium': 'СРЕДНИЙ',
+                        'low': 'НИЗКИЙ'
+                    }[level];
+
+                    // Иконка для уровня опасности
+                    const icon = {
+                        'critical': '🔴',
+                        'high': '🟠',
+                        'medium': '🟡',
+                        'low': '🟢'
+                    }[level];
+
+                    // Иконка для источника анализа
+                    const sourceIcon = file.source === 'vt' ? '🔵' : '🟢';
+                    const sourceLabel = file.source === 'vt' ? 'VirusTotal' : 'Наш анализ';
+
+                    const sizeKB = Math.round(file.size / 1024);
+                    html += `<div class="system-item ${level}">
+                        <div class="system-item-header">
+                            <span>${icon} ${file.path.split(/[\\/]/).pop()}</span>
+                            <span style="font-size: 0.8rem; color: var(--text-secondary);">Размер: ${sizeKB} KB | Уровень: ${levelText} | ${sourceIcon} ${sourceLabel}</span>
+                        </div>
+                        <div class="system-item-reason">${file.reason}</div>
+                    </div>`;
+                });
+            } else {
+                html += `<div class="success-message">✓ Подозрительных файлов не найдено!</div>`;
+            }
+
+            resultsDiv.innerHTML = html;
+            resultsDiv.classList.add('show');
+        }
+
         function getThreatLevel(threatType) {
-            switch(threatType) {
+            switch (threatType) {
                 case 'SQL Injection':
                 case 'Command Injection':
                     return 'critical';
@@ -803,6 +1148,11 @@
 
         // Initialize background animation when page loads
         document.addEventListener('DOMContentLoaded', createBackgroundElements);
+
+        function openVTAPIHelp() {
+            window.open('https://www.virustotal.com/gui/my-apikey', '_blank');
+        }
     </script>
 </body>
+
 </html>
