@@ -281,7 +281,7 @@ func getAIAnalysis(apiKey string, threats []Threat) string {
 2. Первые шаги для защиты
 3. Долгосрочные меры`, sb.String())
 	reqBody := map[string]interface{}{
-		"model": "qwen/qwen-2-7b-instruct:free",
+		"model": "mistralai/mistral-small-3.1-24b-instruct:free",
 		"messages": []map[string]string{
 			{"role": "user", "content": prompt},
 		},
