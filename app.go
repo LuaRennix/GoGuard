@@ -17,7 +17,10 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
+
+	gruntime "runtime"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -33,7 +36,6 @@ func NewApp() *App {
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
 }
-
 
 type Threat struct {
 	Type        string `json:"type"`
@@ -321,7 +323,6 @@ func truncate(s string, maxLen int) string {
 	return s[:maxLen] + "..."
 }
 
-
 type SystemScanResult struct {
 	SuspiciousProcesses []SuspiciousProcess `json:"suspiciousProcesses"`
 	SuspiciousFiles     []SuspiciousFile    `json:"suspiciousFiles"`
@@ -398,7 +399,6 @@ func (a *App) ScanSystem(vtApiKey string) (SystemScanResult, error) {
 	return result, nil
 }
 
-
 func scanProcesses() ([]SuspiciousProcess, error) {
 	suspicious := []SuspiciousProcess{}
 
@@ -414,7 +414,6 @@ func scanProcesses() ([]SuspiciousProcess, error) {
 		"\\users\\public\\", "\\programdata\\",
 	}
 
-	
 	safeProcesses := map[string]bool{
 		"svchost.exe":                 true,
 		"explorer.exe":                true,
@@ -458,6 +457,8 @@ func scanProcesses() ([]SuspiciousProcess, error) {
 	}
 
 	lines := strings.Split(string(output), "\n")
+	processes := make(map[int]string)
+
 	for _, line := range lines {
 		if line == "" {
 			continue
@@ -472,62 +473,82 @@ func scanProcesses() ([]SuspiciousProcess, error) {
 		pidStr := strings.Trim(parts[1], `"`)
 		pid, _ := strconv.Atoi(pidStr)
 
-		nameLower := strings.ToLower(name)
+		processes[pid] = name
+	}
 
-		if safeProcesses[nameLower] {
-			continue
-		}
-
-		isSafe := false
-		for safeName := range safeProcesses {
-			if strings.Contains(nameLower, safeName) {
-				isSafe = true
-				break
+	pathCmd := exec.Command("wmic", "process", "get", "ProcessId,ExecutablePath", "/FORMAT:CSV")
+	pathOutput, err := pathCmd.Output()
+	if err == nil {
+		pathLines := strings.Split(string(pathOutput), "\n")
+		for _, line := range pathLines {
+			if line == "" || strings.HasPrefix(line, "Node") {
+				continue
 			}
-		}
 
-		if isSafe {
-			continue
-		}
-
-		for _, suspName := range suspiciousNames {
-			if strings.Contains(nameLower, suspName) {
-				suspicious = append(suspicious, SuspiciousProcess{
-					Name:        name,
-					PID:         pid,
-					Path:        "N/A",
-					Reason:      fmt.Sprintf("Подозрительное имя процесса: %s", suspName),
-					DangerLevel: "critical",
-					Source:      "local",
-				})
-				break
+			parts := strings.Split(line, ",")
+			if len(parts) < 2 {
+				continue
 			}
-		}
 
-		pathCmd := exec.Command("wmic", "process", "where", fmt.Sprintf("ProcessId=%d", pid), "get", "ExecutablePath", "/format:list")
-		pathOutput, err := pathCmd.Output()
-		if err == nil {
-			pathStr := string(pathOutput)
-			if strings.Contains(pathStr, "ExecutablePath=") {
-				pathParts := strings.Split(pathStr, "=")
-				if len(pathParts) > 1 {
-					path := strings.TrimSpace(pathParts[1])
-					if path != "" {
-						pathLower := strings.ToLower(path)
+			pidStr := strings.TrimSpace(parts[1])
+			path := strings.TrimSpace(parts[0])
 
-						for _, suspPath := range suspiciousPaths {
-							if strings.Contains(pathLower, suspPath) {
-								suspicious = append(suspicious, SuspiciousProcess{
-									Name:        name,
-									PID:         pid,
-									Path:        path,
-									Reason:      "Процесс запущен из подозрительной директории (временная папка)",
-									DangerLevel: "high",
-									Source:      "local",
-								})
-								break
-							}
-						}
+			pid, err := strconv.Atoi(pidStr)
+			if err != nil {
+				continue
+			}
+
+			name, exists := processes[pid]
+			if !exists {
+				continue
+			}
+
+			nameLower := strings.ToLower(name)
+
+			if safeProcesses[nameLower] {
+				continue
+			}
+
+			isSafe := false
+			for safeName := range safeProcesses {
+				if strings.Contains(nameLower, safeName) {
+					isSafe = true
+					break
+				}
+			}
+
+			if isSafe {
+				continue
+			}
+
+			for _, suspName := range suspiciousNames {
+				if strings.Contains(nameLower, suspName) {
+					suspicious = append(suspicious, SuspiciousProcess{
+						Name:        name,
+						PID:         pid,
+						Path:        "N/A",
+						Reason:      fmt.Sprintf("Подозрительное имя процесса: %s", suspName),
+						DangerLevel: "critical",
+						Source:      "local",
+					})
+					continue
+				}
+			}
+
+			if path != "" {
+				pathLower := strings.ToLower(path)
+
+				for _, suspPath := range suspiciousPaths {
+					if strings.Contains(pathLower, suspPath) {
+						suspicious = append(suspicious, SuspiciousProcess{
+							Name:        name,
+							PID:         pid,
+							Path:        path,
+							Reason:      "Процесс запущен из подозрительной директории (временная папка)",
+							DangerLevel: "high",
+							Source:      "local",
+						})
+						break
 					}
 				}
 			}
@@ -546,193 +567,324 @@ func getTotalProcessCount() int {
 	return len(strings.Split(string(output), "\n")) - 3
 }
 
-
 func scanFiles() ([]SuspiciousFile, int) {
 	suspicious := []SuspiciousFile{}
 	scannedCount := 0
 
-	suspiciousExts := []string{
-		".exe", ".dll", ".bat", ".cmd", ".vbs", ".ps1",
-		".scr", ".com", ".pif", ".jar", ".msi",
+	// Подозрительные расширения (исключаем .jar)
+	suspiciousExts := map[string]bool{
+		".exe": true, ".dll": true, ".bat": true, ".cmd": true,
+		".vbs": true, ".ps1": true, ".scr": true, ".com": true,
+		".pif": true, ".msi": true,
 	}
 
-	scanDirs := []string{
+	// ОПАСНЫЕ директории - только временные и загрузки
+	riskDirs := []string{
 		os.Getenv("TEMP"),
 		os.Getenv("TMP"),
 		filepath.Join(os.Getenv("USERPROFILE"), "Downloads"),
 		filepath.Join(os.Getenv("APPDATA"), "Local", "Temp"),
+		filepath.Join(os.Getenv("USERPROFILE"), "AppData", "Local", "Temp"),
+		filepath.Join(os.Getenv("USERPROFILE"), "AppData", "Local"),
 	}
 
-	
+	// Системные директории - сканируем ТОЛЬКО файлы с подозрительными именами
+	systemDirs := []string{
+		"C:\\Windows\\System32",
+		"C:\\Windows\\SysWOW64",
+		"C:\\Program Files",
+		"C:\\Program Files (x86)",
+		"C:\\ProgramData",
+	}
+
+	// Белый список легитимных программ
 	safePatterns := []string{
 		"microsoft", "windows", "google", "chrome", "firefox",
 		"nvidia", "intel", "amd", "adobe", "steam", "discord",
 		"zoom", "skype", "teams", "vscode", "github", "node",
 		"python", "java", "dotnet", "wails", "go", "git",
+		"oracle", "7-zip", "winrar", "vlc", "notepad++",
+		"setup", "install", "uninstall", "update", "updater",
+		"microsoft visual c++", "microsoft .net", "directx",
+		"realtek", "realtek audio", "crystal", "java runtime",
 	}
 
-	
-	systemProcessNames := map[string]string{
-		"svchost.exe":    "C:\\Windows\\System32",
-		"explorer.exe":   "C:\\Windows",
-		"csrss.exe":      "C:\\Windows\\System32",
-		"lsass.exe":      "C:\\Windows\\System32",
-		"winlogon.exe":   "C:\\Windows\\System32",
-		"services.exe":   "C:\\Windows\\System32",
-		"smss.exe":       "C:\\Windows\\System32",
-		"dwm.exe":        "C:\\Windows\\System32",
-		"taskmgr.exe":    "C:\\Windows\\System32",
-		"conhost.exe":    "C:\\Windows\\System32",
-		"rundll32.exe":   "C:\\Windows\\System32",
-		"cmd.exe":        "C:\\Windows\\System32",
-		"powershell.exe": "C:\\Windows\\System32",
+	// Подозрительные слова в именах файлов (оставлен минимальный набор для совместимости)
+	suspiciousNames := []string{
+		"crack", "keygen", "injector",
+		"hack", "cheat", "bot", "miner", "crypter",
+		"ransomware", "trojan", "backdoor", "keylog",
+		"exploit", "dropper",
+		"bypass", "fud", "obfusc", "packed",
+		"shellcode", "reverse", "stealer",
+		"keylogger", "spy", "grabber",
 	}
 
-	seenFiles := make(map[string]bool)
+	type fileTask struct {
+		path      string
+		isRiskDir bool
+	}
 
-	for _, dir := range scanDirs {
-		if dir == "" {
-			continue
-		}
+	type fileResult struct {
+		file    SuspiciousFile
+		scanned bool
+	}
 
-		entries, err := os.ReadDir(dir)
-		if err != nil {
-			continue
-		}
+	tasks := make(chan fileTask, 10000)
+	results := make(chan fileResult, 10000)
 
-		for _, entry := range entries {
-			if entry.IsDir() {
-				continue
-			}
+	numWorkers := 8
+	if gruntime.GOOS == "windows" {
+		numWorkers = 12
+	}
 
-			scannedCount++
-			filePath := filepath.Join(dir, entry.Name())
-			ext := strings.ToLower(filepath.Ext(filePath))
+	var wg sync.WaitGroup
+	seenFiles := &sync.Map{}
 
-			isSuspiciousExt := false
-			for _, suspExt := range suspiciousExts {
-				if ext == suspExt {
-					isSuspiciousExt = true
-					break
+	for w := 0; w < numWorkers; w++ {
+		wg.Add(1)
+		go func(workerID int) {
+			defer wg.Done()
+			for task := range tasks {
+				filePath := task.path
+				isRiskDir := task.isRiskDir
+
+				ext := strings.ToLower(filepath.Ext(filePath))
+				if !suspiciousExts[ext] {
+					continue
 				}
-			}
 
-			if !isSuspiciousExt {
-				continue
-			}
+				if _, loaded := seenFiles.LoadOrStore(filePath, true); loaded {
+					continue
+				}
 
-			if seenFiles[filePath] {
-				continue
-			}
-			seenFiles[filePath] = true
+				fileInfo, err := os.Stat(filePath)
+				if err != nil {
+					continue
+				}
 
-			fileInfo, err := os.Stat(filePath)
-			if err != nil {
-				continue
-			}
+				fileName := strings.ToLower(filepath.Base(filePath))
+				lowerPath := strings.ToLower(filePath)
 
-			fileName := strings.ToLower(entry.Name())
+				// ИСКЛЮЧЕНИЕ: .jar файлы не считаем вредоносными
+				if ext == ".jar" {
+					continue
+				}
 
-			
-			for sysName, sysPath := range systemProcessNames {
-				if strings.EqualFold(fileName, sysName) {
-					if !strings.HasPrefix(strings.ToLower(filePath), strings.ToLower(sysPath)) {
-						suspicious = append(suspicious, SuspiciousFile{
-							Path:        filePath,
-							Reason:      fmt.Sprintf("⚠️ МАСКИРОВКА: файл притворяется системным процессом '%s', но находится в неправильной директории (должен быть в %s)", sysName, sysPath),
-							Size:        fileInfo.Size(),
-							Entropy:     0.0,
-							DangerLevel: "critical",
-							Source:      "local",
-						})
+				// ИСКЛЮЧЕНИЕ: доверенные системные директории
+				trustedDirs := []string{
+					"c:\\windows\\",
+					"c:\\program files\\",
+					"c:\\program files (x86)\\",
+				}
+				for _, trustedDir := range trustedDirs {
+					if strings.HasPrefix(lowerPath, trustedDir) {
+						// В системных папках сканируем ТОЛЬКО файлы с подозрительными именами
+						hasSuspiciousName := false
+						for _, suspName := range suspiciousNames {
+							if strings.Contains(fileName, suspName) {
+								hasSuspiciousName = true
+								break
+							}
+						}
+						if !hasSuspiciousName {
+							continue
+						}
+						// Если есть подозрительное имя - проверяем дальше
+						break
+					}
+				}
+
+				// В рискованных папках проверяем все файлы с подозрительными расширениями
+				// В системных папках - ТОЛЬКО файлы с подозрительными именами
+				if !isRiskDir {
+					hasSuspiciousName := false
+					for _, suspName := range suspiciousNames {
+						if strings.Contains(fileName, suspName) {
+							hasSuspiciousName = true
+							break
+						}
+					}
+					if !hasSuspiciousName {
 						continue
 					}
 				}
-			}
 
-			
-			isSafe := false
-			for _, pattern := range safePatterns {
-				if strings.Contains(fileName, pattern) {
-					isSafe = true
-					break
+				// Белый список легитимных программ
+				isSafe := false
+				for _, pattern := range safePatterns {
+					if strings.Contains(fileName, pattern) {
+						isSafe = true
+						break
+					}
+				}
+				if isSafe {
+					continue
+				}
+
+				// ИСКЛЮЧЕНИЕ: слишком маленькие exe (< 10KB) - скорее всего не вредоносные
+				if ext == ".exe" && fileInfo.Size() < 10*1024 {
+					continue
+				}
+
+				// ИСКЛЮЧЕНИЕ: установочные файлы в Downloads
+				if isRiskDir && (ext == ".exe" || ext == ".msi") {
+					installerNames := []string{"setup", "install", "uninstall", "update", "updater"}
+					isInstaller := false
+					for _, instName := range installerNames {
+						if strings.Contains(fileName, instName) {
+							isInstaller = true
+							break
+						}
+					}
+					if isInstaller {
+						continue
+					}
+				}
+
+				entropy := calculateFileEntropy(filePath)
+
+				level := "medium"
+				reason := ""
+
+				// В рискованных папках - более строгая логика
+				if isRiskDir {
+					// Повышенный порог энтропии: 8.0 вместо 7.9
+					if entropy > 8.0 && ext == ".exe" {
+						level = "critical"
+						reason = fmt.Sprintf("Очень высокая энтропия (%.2f) - вероятно упакованный вредонос", entropy)
+					} else if ext == ".exe" && fileInfo.Size() < 100*1024 {
+						level = "high"
+						reason = fmt.Sprintf("Маленький exe-файл (<100KB) во временной директории")
+					} else if ext == ".bat" || ext == ".cmd" || ext == ".vbs" || ext == ".ps1" {
+						level = "high"
+						reason = fmt.Sprintf("Скрипт (%s) во временной директории", ext)
+					} else if ext == ".dll" && fileInfo.Size() < 50*1024 {
+						level = "medium"
+						reason = fmt.Sprintf("Маленькая DLL (<50KB) во временной директории")
+					} else {
+						// Для остальных файлов в рискованных папках - только если есть подозрительное имя
+						hasSuspiciousName := false
+						for _, suspName := range suspiciousNames {
+							if strings.Contains(fileName, suspName) {
+								hasSuspiciousName = true
+								level = "high"
+								reason = fmt.Sprintf("Подозрительное имя файла во временной директории")
+								break
+							}
+						}
+						if !hasSuspiciousName {
+							continue
+						}
+					}
+				} else {
+					// В системных папках - только критические угрозы
+					hasSuspiciousName := false
+					for _, suspName := range suspiciousNames {
+						if strings.Contains(fileName, suspName) {
+							hasSuspiciousName = true
+							level = "critical"
+							reason = fmt.Sprintf("Подозрительное имя файла в системной директории: %s", suspName)
+							break
+						}
+					}
+					if !hasSuspiciousName {
+						continue
+					}
+				}
+
+				// Дополнительная проверка на подозрительные имена (приоритет)
+				for _, suspName := range suspiciousNames {
+					if strings.Contains(fileName, suspName) {
+						level = "critical"
+						reason = fmt.Sprintf("Имя файла содержит '%s'", suspName)
+						break
+					}
+				}
+
+				results <- fileResult{
+					file: SuspiciousFile{
+						Path:        filePath,
+						Reason:      reason,
+						Size:        fileInfo.Size(),
+						Entropy:     entropy,
+						DangerLevel: level,
+						Source:      "local",
+					},
+					scanned: true,
 				}
 			}
+		}(w)
+	}
 
-			if isSafe {
+	go func() {
+		wg.Wait()
+		close(results)
+	}()
+
+	go func() {
+		defer close(tasks)
+
+		// Сначала сканируем рискованные директории
+		for _, dir := range riskDirs {
+			if dir == "" {
 				continue
 			}
-
-			
-			entropy := calculateFileEntropy(filePath)
-
-			level := "medium"
-			reason := ""
-
-			
-			if entropy > 7.5 && ext == ".exe" {
-				level = "critical"
-				reason = fmt.Sprintf("Подозрительно высокая энтропия (%.2f) - вероятно упакованный/зашифрованный вредонос", entropy)
-			} else if ext == ".exe" && fileInfo.Size() < 50*1024 {
-				level = "high"
-				reason = fmt.Sprintf("Подозрительно маленький исполняемый файл (.exe < 50KB, энтропия: %.2f)", entropy)
-			} else if ext == ".exe" && fileInfo.Size() < 500*1024 {
-				level = "medium"
-				reason = fmt.Sprintf("Небольшой исполняемый файл в временной директории (энтропия: %.2f)", entropy)
-			} else if ext == ".exe" {
-				level = "low"
-				reason = fmt.Sprintf("Исполняемый файл во временной директории (энтропия: %.2f)", entropy)
-			}
-
-			if ext == ".bat" || ext == ".cmd" || ext == ".vbs" || ext == ".ps1" {
-				level = "high"
-				reason = fmt.Sprintf("Скрипт (%s) во временной директории - потенциальная угроза", ext)
-			}
-
-			if ext == ".dll" {
-				level = "medium"
-				reason = fmt.Sprintf("Библиотека (.dll) во временной директории (энтропия: %.2f)", entropy)
-			}
-
-			if ext == ".scr" || ext == ".com" || ext == ".pif" {
-				level = "critical"
-				reason = fmt.Sprintf("Редкий исполняемый формат (%s) - высокий риск вредоносного ПО", ext)
-			}
-
-			
-			suspiciousNames := []string{
-				"crack", "keygen", "patch", "loader", "injector",
-				"hack", "cheat", "bot", "miner", "crypter",
-				"ransomware", "trojan", "backdoor", "keylog",
-				"exploit", "payload", "dropper", "stub",
-			}
-
-			for _, suspName := range suspiciousNames {
-				if strings.Contains(fileName, suspName) {
-					level = "critical"
-					reason = fmt.Sprintf("Имя файла содержит подозрительное слово '%s' - вероятная вредоносная программа (энтропия: %.2f)", suspName, entropy)
-					break
+			_ = filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
+				if err != nil {
+					return nil
 				}
-			}
-
-			if reason == "" {
-				reason = fmt.Sprintf("Исполняемый файл (%s) во временной директории: %s (энтропия: %.2f)", ext, filepath.Base(dir), entropy)
-			}
-
-			suspicious = append(suspicious, SuspiciousFile{
-				Path:        filePath,
-				Reason:      reason,
-				Size:        fileInfo.Size(),
-				Entropy:     entropy,
-				DangerLevel: level,
-				Source:      "local",
+				if d.IsDir() {
+					return nil
+				}
+				tasks <- fileTask{path: path, isRiskDir: true}
+				scannedCount++
+				return nil
 			})
+		}
+
+		// Затем сканируем системные директории (только подозрительные имена)
+		for _, dir := range systemDirs {
+			_ = filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
+				if err != nil {
+					return nil
+				}
+				if d.IsDir() {
+					return nil
+				}
+				tasks <- fileTask{path: path, isRiskDir: false}
+				scannedCount++
+				return nil
+			})
+		}
+	}()
+
+	for result := range results {
+		if result.scanned {
+			suspicious = append(suspicious, result.file)
 		}
 	}
 
 	return suspicious, scannedCount
 }
 
+func getLogicalDrives() []string {
+	var drives []string
+
+	if gruntime.GOOS == "windows" {
+		for _, drive := range "ABCDEFGHIJKLMNOPQRSTUVWXYZ" {
+			drivePath := fmt.Sprintf("%c:\\", drive)
+			_, err := os.Stat(drivePath)
+			if err == nil {
+				drives = append(drives, drivePath)
+			}
+		}
+	} else {
+		drives = []string{"/"}
+	}
+
+	return drives
+}
 
 func calculateFileEntropy(filePath string) float64 {
 	file, err := os.Open(filePath)
@@ -740,9 +892,6 @@ func calculateFileEntropy(filePath string) float64 {
 		return 0.0
 	}
 	defer file.Close()
-
-	
-	
 
 	data := make([]byte, maxReadSize)
 	n, err := file.Read(data)
@@ -756,13 +905,11 @@ func calculateFileEntropy(filePath string) float64 {
 		return 0.0
 	}
 
-	
 	freq := make(map[byte]int)
 	for _, b := range data {
 		freq[b]++
 	}
 
-	
 	var entropy float64
 	dataLen := float64(len(data))
 
@@ -776,6 +923,7 @@ func calculateFileEntropy(filePath string) float64 {
 	return entropy
 }
 
+const maxReadSize = 1024 * 1024 // 1MB
 
 type VTFileReport struct {
 	Data struct {
