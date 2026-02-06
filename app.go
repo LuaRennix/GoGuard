@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
 	"os"
@@ -98,8 +99,8 @@ func compileRegexps(patterns []string) []*regexp.Regexp {
 
 func escapeHTML(s string) string {
 	s = strings.ReplaceAll(s, "&", "&amp;")
-	s = strings.ReplaceAll(s, "<", "<")
-	s = strings.ReplaceAll(s, ">", ">")
+	s = strings.ReplaceAll(s, "<", "&lt;")
+	s = strings.ReplaceAll(s, ">", "&gt;")
 	s = strings.ReplaceAll(s, `"`, "&quot;")
 	s = strings.ReplaceAll(s, "'", "&#39;")
 	return s
@@ -320,7 +321,7 @@ func truncate(s string, maxLen int) string {
 	return s[:maxLen] + "..."
 }
 
-// ===== АНАЛИЗ СИСТЕМЫ =====
+// ===== УЛУЧШЕННЫЙ АНАЛИЗ СИСТЕМЫ =====
 type SystemScanResult struct {
 	SuspiciousProcesses []SuspiciousProcess `json:"suspiciousProcesses"`
 	SuspiciousFiles     []SuspiciousFile    `json:"suspiciousFiles"`
@@ -334,23 +335,24 @@ type SuspiciousProcess struct {
 	Path        string `json:"path"`
 	Reason      string `json:"reason"`
 	DangerLevel string `json:"dangerLevel"`
-	Source      string `json:"source"` // "local" или "vt"
+	Source      string `json:"source"`
 }
 
 type SuspiciousFile struct {
-	Path        string `json:"path"`
-	Reason      string `json:"reason"`
-	Size        int64  `json:"size"`
-	DangerLevel string `json:"dangerLevel"`
-	Source      string `json:"source"` // "local" или "vt"
+	Path        string  `json:"path"`
+	Reason      string  `json:"reason"`
+	Size        int64   `json:"size"`
+	Entropy     float64 `json:"entropy"`
+	DangerLevel string  `json:"dangerLevel"`
+	Source      string  `json:"source"`
 }
 
-// Метод для запуска сканирования системы с API-ключом для VT
 func (a *App) ScanSystem(vtApiKey string) (SystemScanResult, error) {
 	result := SystemScanResult{
 		SuspiciousProcesses: []SuspiciousProcess{},
 		SuspiciousFiles:     []SuspiciousFile{},
 	}
+
 	localProcesses, err := scanProcesses()
 	if err != nil {
 		return result, fmt.Errorf("ошибка локального сканирования процессов: %v", err)
@@ -360,22 +362,16 @@ func (a *App) ScanSystem(vtApiKey string) (SystemScanResult, error) {
 	result.TotalProcesses = getTotalProcessCount()
 	result.TotalFilesScanned = scannedCount
 
-	// Создаем map для отслеживания уникальных файлов по имени (без пути)
-	// Ключ - имя файла (например, "DeadCode Launcher Setup 1.0.7.exe")
 	seenFiles := make(map[string]bool)
 
-	// Добавляем локальные результаты
 	for _, file := range localFiles {
 		fileName := filepath.Base(file.Path)
 		if !seenFiles[fileName] {
-			// Если файл с таким именем еще не встречался, добавляем его
 			seenFiles[fileName] = true
-			file.Source = "local" // Отметим, что это локальный анализ
 			result.SuspiciousFiles = append(result.SuspiciousFiles, file)
 		}
 	}
 
-	// Теперь проверяем через VirusTotal, если ключ предоставлен
 	if vtApiKey != "" {
 		vtSuspiciousProcesses, err := checkProcessesOnVirusTotal(localProcesses, vtApiKey)
 		if err != nil {
@@ -386,66 +382,114 @@ func (a *App) ScanSystem(vtApiKey string) (SystemScanResult, error) {
 			fmt.Printf("Ошибка проверки файлов через VT: %v\n", err)
 		}
 
-		// Добавляем результаты VT
 		for _, file := range vtSuspiciousFiles {
 			fileName := filepath.Base(file.Path)
-			// Проверяем, был ли уже добавлен файл с таким именем
 			if !seenFiles[fileName] {
-				// Если нет, добавляем как новый
 				seenFiles[fileName] = true
-				file.Source = "vt" // Отметим, что это анализ VT
 				result.SuspiciousFiles = append(result.SuspiciousFiles, file)
 			} else {
-				// Если да, значит, мы уже добавили его как локальный
-				// Но теперь мы знаем, что он также помечен VT как опасный
-				// Мы можем обновить существующую запись, если нужно, или оставить как есть
-				// В данном случае, мы просто добавим его как новую запись с source="vt", чтобы показать оба анализа
-				// Чтобы избежать дубликатов, можно было бы объединить, но ты хочешь видеть оба источника
-				// Поэтому добавим как отдельную запись
-				file.Source = "vt"
 				result.SuspiciousFiles = append(result.SuspiciousFiles, file)
 			}
 		}
 
-		// Для процессов тоже можно сделать аналогично, но обычно они уникальны по PID
 		result.SuspiciousProcesses = append(localProcesses, vtSuspiciousProcesses...)
-	} else {
-		// Если API-ключ VT не предоставлен, возвращаем только локальные результаты
-		// (уже добавлены выше)
 	}
 
 	return result, nil
 }
 
+// УЛУЧШЕННОЕ СКАНИРОВАНИЕ ПРОЦЕССОВ
 func scanProcesses() ([]SuspiciousProcess, error) {
 	suspicious := []SuspiciousProcess{}
+
 	suspiciousNames := []string{
 		"mimikatz", "psexec", "procdump", "netcat", "nc.exe",
 		"keylogger", "backdoor", "trojan", "ransomware",
 		"cryptolocker", "wannacry", "petya", "notpetya",
+		"miner", "xmrig", "nicehash", "cryptominer",
 	}
+
 	suspiciousPaths := []string{
 		"\\temp\\", "\\tmp\\", "\\appdata\\local\\temp\\",
 		"\\users\\public\\", "\\programdata\\",
 	}
+
+	// Whitelist системных и известных процессов
+	safeProcesses := map[string]bool{
+		"svchost.exe":                 true,
+		"explorer.exe":                true,
+		"chrome.exe":                  true,
+		"firefox.exe":                 true,
+		"msedge.exe":                  true,
+		"dwm.exe":                     true,
+		"taskmgr.exe":                 true,
+		"code.exe":                    true,
+		"discord.exe":                 true,
+		"steam.exe":                   true,
+		"nvidia":                      true,
+		"conhost.exe":                 true,
+		"csrss.exe":                   true,
+		"winlogon.exe":                true,
+		"services.exe":                true,
+		"lsass.exe":                   true,
+		"system":                      true,
+		"registry":                    true,
+		"smss.exe":                    true,
+		"wininit.exe":                 true,
+		"fontdrvhost.exe":             true,
+		"sihost.exe":                  true,
+		"ctfmon.exe":                  true,
+		"runtimebroker.exe":           true,
+		"searchindexer.exe":           true,
+		"applicationframehost.exe":    true,
+		"searchhost.exe":              true,
+		"startmenuexperiencehost.exe": true,
+		"textinputhost.exe":           true,
+		"securityhealthservice.exe":   true,
+		"microsoftedgeupdate.exe":     true,
+		"wails.exe":                   true,
+		"goguard.exe":                 true,
+	}
+
 	cmd := exec.Command("tasklist", "/FO", "CSV", "/NH")
 	output, err := cmd.Output()
 	if err != nil {
 		return suspicious, err
 	}
+
 	lines := strings.Split(string(output), "\n")
 	for _, line := range lines {
 		if line == "" {
 			continue
 		}
+
 		parts := strings.Split(line, ",")
 		if len(parts) < 2 {
 			continue
 		}
+
 		name := strings.Trim(parts[0], `"`)
 		pidStr := strings.Trim(parts[1], `"`)
 		pid, _ := strconv.Atoi(pidStr)
+
 		nameLower := strings.ToLower(name)
+
+		if safeProcesses[nameLower] {
+			continue
+		}
+
+		isSafe := false
+		for safeName := range safeProcesses {
+			if strings.Contains(nameLower, safeName) {
+				isSafe = true
+				break
+			}
+		}
+
+		if isSafe {
+			continue
+		}
+
 		for _, suspName := range suspiciousNames {
 			if strings.Contains(nameLower, suspName) {
 				suspicious = append(suspicious, SuspiciousProcess{
@@ -454,11 +498,12 @@ func scanProcesses() ([]SuspiciousProcess, error) {
 					Path:        "N/A",
 					Reason:      fmt.Sprintf("Подозрительное имя процесса: %s", suspName),
 					DangerLevel: "critical",
-					Source:      "local", // Локальный анализ
+					Source:      "local",
 				})
 				break
 			}
 		}
+
 		pathCmd := exec.Command("wmic", "process", "where", fmt.Sprintf("ProcessId=%d", pid), "get", "ExecutablePath", "/format:list")
 		pathOutput, err := pathCmd.Output()
 		if err == nil {
@@ -467,24 +512,28 @@ func scanProcesses() ([]SuspiciousProcess, error) {
 				pathParts := strings.Split(pathStr, "=")
 				if len(pathParts) > 1 {
 					path := strings.TrimSpace(pathParts[1])
-					pathLower := strings.ToLower(path)
-					for _, suspPath := range suspiciousPaths {
-						if strings.Contains(pathLower, suspPath) {
-							suspicious = append(suspicious, SuspiciousProcess{
-								Name:        name,
-								PID:         pid,
-								Path:        path,
-								Reason:      "Процесс запущен из подозрительной директории",
-								DangerLevel: "high",
-								Source:      "local", // Локальный анализ
-							})
-							break
+					if path != "" {
+						pathLower := strings.ToLower(path)
+
+						for _, suspPath := range suspiciousPaths {
+							if strings.Contains(pathLower, suspPath) {
+								suspicious = append(suspicious, SuspiciousProcess{
+									Name:        name,
+									PID:         pid,
+									Path:        path,
+									Reason:      "Процесс запущен из подозрительной директории (временная папка)",
+									DangerLevel: "high",
+									Source:      "local",
+								})
+								break
+							}
 						}
 					}
 				}
 			}
 		}
 	}
+
 	return suspicious, nil
 }
 
@@ -497,30 +546,55 @@ func getTotalProcessCount() int {
 	return len(strings.Split(string(output), "\n")) - 3
 }
 
+// УЛУЧШЕННОЕ СКАНИРОВАНИЕ ФАЙЛОВ С ЭНТРОПИЕЙ И ДЕТЕКТИРОВАНИЕМ МАСКИРОВКИ
 func scanFiles() ([]SuspiciousFile, int) {
 	suspicious := []SuspiciousFile{}
 	scannedCount := 0
+
 	suspiciousExts := []string{
 		".exe", ".dll", ".bat", ".cmd", ".vbs", ".ps1",
-		".scr", ".com", ".pif",
+		".scr", ".com", ".pif", ".jar", ".msi",
 	}
-	criticalDirs := []string{
+
+	scanDirs := []string{
 		os.Getenv("TEMP"),
 		os.Getenv("TMP"),
 		filepath.Join(os.Getenv("USERPROFILE"), "Downloads"),
 		filepath.Join(os.Getenv("APPDATA"), "Local", "Temp"),
 	}
 
-	// Используем map для отслеживания уже добавленных файлов, чтобы избежать дубликатов
-	// Ключ - полный путь к файлу
+	// Whitelist известных безопасных программ
+	safePatterns := []string{
+		"microsoft", "windows", "google", "chrome", "firefox",
+		"nvidia", "intel", "amd", "adobe", "steam", "discord",
+		"zoom", "skype", "teams", "vscode", "github", "node",
+		"python", "java", "dotnet", "wails", "go", "git",
+	}
+
+	// Системные процессы и где они должны находиться
+	systemProcessNames := map[string]string{
+		"svchost.exe":    "C:\\Windows\\System32",
+		"explorer.exe":   "C:\\Windows",
+		"csrss.exe":      "C:\\Windows\\System32",
+		"lsass.exe":      "C:\\Windows\\System32",
+		"winlogon.exe":   "C:\\Windows\\System32",
+		"services.exe":   "C:\\Windows\\System32",
+		"smss.exe":       "C:\\Windows\\System32",
+		"dwm.exe":        "C:\\Windows\\System32",
+		"taskmgr.exe":    "C:\\Windows\\System32",
+		"conhost.exe":    "C:\\Windows\\System32",
+		"rundll32.exe":   "C:\\Windows\\System32",
+		"cmd.exe":        "C:\\Windows\\System32",
+		"powershell.exe": "C:\\Windows\\System32",
+	}
+
 	seenFiles := make(map[string]bool)
 
-	for _, dir := range criticalDirs {
+	for _, dir := range scanDirs {
 		if dir == "" {
 			continue
 		}
 
-		// Проверяем только файлы *непосредственно* в корне подозрительной директории
 		entries, err := os.ReadDir(dir)
 		if err != nil {
 			continue
@@ -532,11 +606,9 @@ func scanFiles() ([]SuspiciousFile, int) {
 			}
 
 			scannedCount++
-
 			filePath := filepath.Join(dir, entry.Name())
 			ext := strings.ToLower(filepath.Ext(filePath))
 
-			// Проверяем, подозрительное ли расширение
 			isSuspiciousExt := false
 			for _, suspExt := range suspiciousExts {
 				if ext == suspExt {
@@ -549,37 +621,111 @@ func scanFiles() ([]SuspiciousFile, int) {
 				continue
 			}
 
-			// Проверяем, не добавляли ли мы уже этот файл
 			if seenFiles[filePath] {
 				continue
 			}
-
-			// Помечаем файл как "увиденный"
 			seenFiles[filePath] = true
 
-			// Получаем информацию о файле для размера
 			fileInfo, err := os.Stat(filePath)
 			if err != nil {
 				continue
 			}
 
-			// Уровень опасности и причина
-			level := "high"
-			reason := fmt.Sprintf("Исполняемый файл (%s) во временной директории: %s", ext, filepath.Base(dir))
-			if ext == ".exe" && fileInfo.Size() < 50*1024 {
-				level = "medium"
-				reason = fmt.Sprintf("Подозрительно маленький исполняемый файл (.exe < 50KB) во временной директории: %s", filepath.Base(dir))
-			} else if ext == ".dll" {
+			fileName := strings.ToLower(entry.Name())
+
+			// ДЕТЕКТИРОВАНИЕ МАСКИРОВКИ под системные процессы
+			for sysName, sysPath := range systemProcessNames {
+				if strings.EqualFold(fileName, sysName) {
+					if !strings.HasPrefix(strings.ToLower(filePath), strings.ToLower(sysPath)) {
+						suspicious = append(suspicious, SuspiciousFile{
+							Path:        filePath,
+							Reason:      fmt.Sprintf("⚠️ МАСКИРОВКА: файл притворяется системным процессом '%s', но находится в неправильной директории (должен быть в %s)", sysName, sysPath),
+							Size:        fileInfo.Size(),
+							Entropy:     0.0,
+							DangerLevel: "critical",
+							Source:      "local",
+						})
+						continue
+					}
+				}
+			}
+
+			// Проверяем whitelist
+			isSafe := false
+			for _, pattern := range safePatterns {
+				if strings.Contains(fileName, pattern) {
+					isSafe = true
+					break
+				}
+			}
+
+			if isSafe {
+				continue
+			}
+
+			// Вычисляем энтропию файла
+			entropy := calculateFileEntropy(filePath)
+
+			level := "medium"
+			reason := ""
+
+			// Высокая энтропия = вероятно упакованный/зашифрованный файл
+			if entropy > 7.5 && ext == ".exe" {
+				level = "critical"
+				reason = fmt.Sprintf("Подозрительно высокая энтропия (%.2f) - вероятно упакованный/зашифрованный вредонос", entropy)
+			} else if ext == ".exe" && fileInfo.Size() < 50*1024 {
 				level = "high"
-				reason = fmt.Sprintf("Библиотека (.dll) во временной директории: %s", filepath.Base(dir))
+				reason = fmt.Sprintf("Подозрительно маленький исполняемый файл (.exe < 50KB, энтропия: %.2f)", entropy)
+			} else if ext == ".exe" && fileInfo.Size() < 500*1024 {
+				level = "medium"
+				reason = fmt.Sprintf("Небольшой исполняемый файл в временной директории (энтропия: %.2f)", entropy)
+			} else if ext == ".exe" {
+				level = "low"
+				reason = fmt.Sprintf("Исполняемый файл во временной директории (энтропия: %.2f)", entropy)
+			}
+
+			if ext == ".bat" || ext == ".cmd" || ext == ".vbs" || ext == ".ps1" {
+				level = "high"
+				reason = fmt.Sprintf("Скрипт (%s) во временной директории - потенциальная угроза", ext)
+			}
+
+			if ext == ".dll" {
+				level = "medium"
+				reason = fmt.Sprintf("Библиотека (.dll) во временной директории (энтропия: %.2f)", entropy)
+			}
+
+			if ext == ".scr" || ext == ".com" || ext == ".pif" {
+				level = "critical"
+				reason = fmt.Sprintf("Редкий исполняемый формат (%s) - высокий риск вредоносного ПО", ext)
+			}
+
+			// Проверка на подозрительные имена
+			suspiciousNames := []string{
+				"crack", "keygen", "patch", "loader", "injector",
+				"hack", "cheat", "bot", "miner", "crypter",
+				"ransomware", "trojan", "backdoor", "keylog",
+				"exploit", "payload", "dropper", "stub",
+			}
+
+			for _, suspName := range suspiciousNames {
+				if strings.Contains(fileName, suspName) {
+					level = "critical"
+					reason = fmt.Sprintf("Имя файла содержит подозрительное слово '%s' - вероятная вредоносная программа (энтропия: %.2f)", suspName, entropy)
+					break
+				}
+			}
+
+			if reason == "" {
+				reason = fmt.Sprintf("Исполняемый файл (%s) во временной директории: %s (энтропия: %.2f)", ext, filepath.Base(dir), entropy)
 			}
 
 			suspicious = append(suspicious, SuspiciousFile{
 				Path:        filePath,
 				Reason:      reason,
 				Size:        fileInfo.Size(),
+				Entropy:     entropy,
 				DangerLevel: level,
-				Source:      "local", // Локальный анализ
+				Source:      "local",
 			})
 		}
 	}
@@ -587,9 +733,50 @@ func scanFiles() ([]SuspiciousFile, int) {
 	return suspicious, scannedCount
 }
 
-// --- НОВЫЕ ФУНКЦИИ ДЛЯ ПРОВЕРКИ ЧЕРЕЗ VIRUSTOTAL ---
+// Вычисление энтропии Шеннона для файла
+func calculateFileEntropy(filePath string) float64 {
+	file, err := os.Open(filePath)
+	if err != nil {
+		return 0.0
+	}
+	defer file.Close()
 
-// VTFileReport - структура для ответа от VT при проверке файла
+	// Ограничиваем размер чтения для больших файлов
+	const maxReadSize = 2 * 1024 * 1024 // 2MB
+
+	data := make([]byte, maxReadSize)
+	n, err := file.Read(data)
+	if err != nil && err != io.EOF {
+		return 0.0
+	}
+
+	data = data[:n]
+
+	if len(data) == 0 {
+		return 0.0
+	}
+
+	// Подсчёт частоты каждого байта
+	freq := make(map[byte]int)
+	for _, b := range data {
+		freq[b]++
+	}
+
+	// Вычисление энтропии
+	var entropy float64
+	dataLen := float64(len(data))
+
+	for _, count := range freq {
+		if count > 0 {
+			p := float64(count) / dataLen
+			entropy -= p * math.Log2(p)
+		}
+	}
+
+	return entropy
+}
+
+// ===== VIRUSTOTAL INTEGRATION =====
 type VTFileReport struct {
 	Data struct {
 		ID         string `json:"id"`
@@ -605,49 +792,46 @@ type VTFileReport struct {
 	} `json:"data"`
 }
 
-// checkFilesOnVirusTotal: Проверяет список файлов через VT API
 func checkFilesOnVirusTotal(files []SuspiciousFile, apiKey string) ([]SuspiciousFile, error) {
 	vtSuspicious := []SuspiciousFile{}
 	client := &http.Client{Timeout: 10 * time.Second}
 
 	for _, file := range files {
-		// Вычисляем SHA256 хеш файла
 		hash, err := calculateSHA256(file.Path)
 		if err != nil {
 			fmt.Printf("Ошибка вычисления хеша для %s: %v\n", file.Path, err)
 			continue
 		}
 
-		// Проверяем через VT API
 		report, err := getVTReport(hash, apiKey, client)
 		if err != nil {
 			fmt.Printf("Ошибка получения отчета VT для %s (hash: %s): %v\n", file.Path, hash, err)
 			continue
 		}
 
-		// Анализируем отчет VT
 		if report.Data.Attributes.LastAnalysisStats.Malicious > 0 {
 			vtSuspicious = append(vtSuspicious, SuspiciousFile{
 				Path:        file.Path,
 				Reason:      fmt.Sprintf("Файл обнаружен как вредоносный (%d сканеров)", report.Data.Attributes.LastAnalysisStats.Malicious),
 				Size:        file.Size,
+				Entropy:     file.Entropy,
 				DangerLevel: "critical",
-				Source:      "vt", // Источник - VirusTotal
+				Source:      "vt",
 			})
 		} else if report.Data.Attributes.LastAnalysisStats.Suspicious > 0 {
 			vtSuspicious = append(vtSuspicious, SuspiciousFile{
 				Path:        file.Path,
 				Reason:      fmt.Sprintf("Файл обнаружен как подозрительный (%d сканеров)", report.Data.Attributes.LastAnalysisStats.Suspicious),
 				Size:        file.Size,
+				Entropy:     file.Entropy,
 				DangerLevel: "high",
-				Source:      "vt", // Источник - VirusTotal
+				Source:      "vt",
 			})
 		}
 	}
 	return vtSuspicious, nil
 }
 
-// checkProcessesOnVirusTotal: Проверяет список процессов через VT API
 func checkProcessesOnVirusTotal(processes []SuspiciousProcess, apiKey string) ([]SuspiciousProcess, error) {
 	vtSuspicious := []SuspiciousProcess{}
 	client := &http.Client{Timeout: 10 * time.Second}
@@ -657,21 +841,18 @@ func checkProcessesOnVirusTotal(processes []SuspiciousProcess, apiKey string) ([
 			continue
 		}
 
-		// Вычисляем SHA256 хеш исполняемого файла процесса
 		hash, err := calculateSHA256(proc.Path)
 		if err != nil {
 			fmt.Printf("Ошибка вычисления хеша для %s (PID: %d): %v\n", proc.Name, proc.PID, err)
 			continue
 		}
 
-		// Проверяем через VT API
 		report, err := getVTReport(hash, apiKey, client)
 		if err != nil {
 			fmt.Printf("Ошибка получения отчета VT для %s (PID: %d, hash: %s): %v\n", proc.Name, proc.PID, hash, err)
 			continue
 		}
 
-		// Анализируем отчет VT
 		if report.Data.Attributes.LastAnalysisStats.Malicious > 0 {
 			vtSuspicious = append(vtSuspicious, SuspiciousProcess{
 				Name:        proc.Name,
@@ -679,7 +860,7 @@ func checkProcessesOnVirusTotal(processes []SuspiciousProcess, apiKey string) ([
 				Path:        proc.Path,
 				Reason:      fmt.Sprintf("Исполняемый файл обнаружен как вредоносный (%d сканеров)", report.Data.Attributes.LastAnalysisStats.Malicious),
 				DangerLevel: "critical",
-				Source:      "vt", // Источник - VirusTotal
+				Source:      "vt",
 			})
 		} else if report.Data.Attributes.LastAnalysisStats.Suspicious > 0 {
 			vtSuspicious = append(vtSuspicious, SuspiciousProcess{
@@ -688,17 +869,15 @@ func checkProcessesOnVirusTotal(processes []SuspiciousProcess, apiKey string) ([
 				Path:        proc.Path,
 				Reason:      fmt.Sprintf("Исполняемый файл обнаружен как подозрительный (%d сканеров)", report.Data.Attributes.LastAnalysisStats.Suspicious),
 				DangerLevel: "high",
-				Source:      "vt", // Источник - VirusTotal
+				Source:      "vt",
 			})
 		}
 	}
 	return vtSuspicious, nil
 }
 
-// getVTReport: Выполняет запрос к VT API для получения отчета по хешу
 func getVTReport(fileHash, apiKey string, client *http.Client) (*VTFileReport, error) {
-	// Спим перед запросом, чтобы не превысить лимит (Free API: 4 req/min)
-	time.Sleep(15 * time.Second)
+	time.Sleep(1 * time.Second) // Минимальная задержка для rate limit
 
 	reqURL := fmt.Sprintf("https://www.virustotal.com/api/v3/files/%s", fileHash)
 	req, err := http.NewRequest("GET", reqURL, nil)
@@ -733,7 +912,6 @@ func getVTReport(fileHash, apiKey string, client *http.Client) (*VTFileReport, e
 	return &report, nil
 }
 
-// calculateSHA256: Вычисляет SHA256 хеш файла
 func calculateSHA256(filePath string) (string, error) {
 	file, err := os.Open(filePath)
 	if err != nil {

@@ -58,6 +58,7 @@ export namespace main {
 	    path: string;
 	    reason: string;
 	    size: number;
+	    entropy: number;
 	    dangerLevel: string;
 	    source: string;
 	
@@ -70,6 +71,7 @@ export namespace main {
 	        this.path = source["path"];
 	        this.reason = source["reason"];
 	        this.size = source["size"];
+	        this.entropy = source["entropy"];
 	        this.dangerLevel = source["dangerLevel"];
 	        this.source = source["source"];
 	    }
