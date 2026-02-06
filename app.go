@@ -34,7 +34,7 @@ func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
 }
 
-// ===== АНАЛИЗ ЛОГОВ =====
+
 type Threat struct {
 	Type        string `json:"type"`
 	Line        string `json:"line"`
@@ -321,7 +321,7 @@ func truncate(s string, maxLen int) string {
 	return s[:maxLen] + "..."
 }
 
-// ===== УЛУЧШЕННЫЙ АНАЛИЗ СИСТЕМЫ =====
+
 type SystemScanResult struct {
 	SuspiciousProcesses []SuspiciousProcess `json:"suspiciousProcesses"`
 	SuspiciousFiles     []SuspiciousFile    `json:"suspiciousFiles"`
@@ -398,7 +398,7 @@ func (a *App) ScanSystem(vtApiKey string) (SystemScanResult, error) {
 	return result, nil
 }
 
-// УЛУЧШЕННОЕ СКАНИРОВАНИЕ ПРОЦЕССОВ
+
 func scanProcesses() ([]SuspiciousProcess, error) {
 	suspicious := []SuspiciousProcess{}
 
@@ -414,7 +414,7 @@ func scanProcesses() ([]SuspiciousProcess, error) {
 		"\\users\\public\\", "\\programdata\\",
 	}
 
-	// Whitelist системных и известных процессов
+	
 	safeProcesses := map[string]bool{
 		"svchost.exe":                 true,
 		"explorer.exe":                true,
@@ -546,7 +546,7 @@ func getTotalProcessCount() int {
 	return len(strings.Split(string(output), "\n")) - 3
 }
 
-// УЛУЧШЕННОЕ СКАНИРОВАНИЕ ФАЙЛОВ С ЭНТРОПИЕЙ И ДЕТЕКТИРОВАНИЕМ МАСКИРОВКИ
+
 func scanFiles() ([]SuspiciousFile, int) {
 	suspicious := []SuspiciousFile{}
 	scannedCount := 0
@@ -563,7 +563,7 @@ func scanFiles() ([]SuspiciousFile, int) {
 		filepath.Join(os.Getenv("APPDATA"), "Local", "Temp"),
 	}
 
-	// Whitelist известных безопасных программ
+	
 	safePatterns := []string{
 		"microsoft", "windows", "google", "chrome", "firefox",
 		"nvidia", "intel", "amd", "adobe", "steam", "discord",
@@ -571,7 +571,7 @@ func scanFiles() ([]SuspiciousFile, int) {
 		"python", "java", "dotnet", "wails", "go", "git",
 	}
 
-	// Системные процессы и где они должны находиться
+	
 	systemProcessNames := map[string]string{
 		"svchost.exe":    "C:\\Windows\\System32",
 		"explorer.exe":   "C:\\Windows",
@@ -633,7 +633,7 @@ func scanFiles() ([]SuspiciousFile, int) {
 
 			fileName := strings.ToLower(entry.Name())
 
-			// ДЕТЕКТИРОВАНИЕ МАСКИРОВКИ под системные процессы
+			
 			for sysName, sysPath := range systemProcessNames {
 				if strings.EqualFold(fileName, sysName) {
 					if !strings.HasPrefix(strings.ToLower(filePath), strings.ToLower(sysPath)) {
@@ -650,7 +650,7 @@ func scanFiles() ([]SuspiciousFile, int) {
 				}
 			}
 
-			// Проверяем whitelist
+			
 			isSafe := false
 			for _, pattern := range safePatterns {
 				if strings.Contains(fileName, pattern) {
@@ -663,13 +663,13 @@ func scanFiles() ([]SuspiciousFile, int) {
 				continue
 			}
 
-			// Вычисляем энтропию файла
+			
 			entropy := calculateFileEntropy(filePath)
 
 			level := "medium"
 			reason := ""
 
-			// Высокая энтропия = вероятно упакованный/зашифрованный файл
+			
 			if entropy > 7.5 && ext == ".exe" {
 				level = "critical"
 				reason = fmt.Sprintf("Подозрительно высокая энтропия (%.2f) - вероятно упакованный/зашифрованный вредонос", entropy)
@@ -699,7 +699,7 @@ func scanFiles() ([]SuspiciousFile, int) {
 				reason = fmt.Sprintf("Редкий исполняемый формат (%s) - высокий риск вредоносного ПО", ext)
 			}
 
-			// Проверка на подозрительные имена
+			
 			suspiciousNames := []string{
 				"crack", "keygen", "patch", "loader", "injector",
 				"hack", "cheat", "bot", "miner", "crypter",
@@ -733,7 +733,7 @@ func scanFiles() ([]SuspiciousFile, int) {
 	return suspicious, scannedCount
 }
 
-// Вычисление энтропии Шеннона для файла
+
 func calculateFileEntropy(filePath string) float64 {
 	file, err := os.Open(filePath)
 	if err != nil {
@@ -741,8 +741,8 @@ func calculateFileEntropy(filePath string) float64 {
 	}
 	defer file.Close()
 
-	// Ограничиваем размер чтения для больших файлов
-	const maxReadSize = 2 * 1024 * 1024 // 2MB
+	
+	
 
 	data := make([]byte, maxReadSize)
 	n, err := file.Read(data)
@@ -756,13 +756,13 @@ func calculateFileEntropy(filePath string) float64 {
 		return 0.0
 	}
 
-	// Подсчёт частоты каждого байта
+	
 	freq := make(map[byte]int)
 	for _, b := range data {
 		freq[b]++
 	}
 
-	// Вычисление энтропии
+	
 	var entropy float64
 	dataLen := float64(len(data))
 
@@ -776,7 +776,7 @@ func calculateFileEntropy(filePath string) float64 {
 	return entropy
 }
 
-// ===== VIRUSTOTAL INTEGRATION =====
+
 type VTFileReport struct {
 	Data struct {
 		ID         string `json:"id"`
